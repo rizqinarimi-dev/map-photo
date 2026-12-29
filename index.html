@@ -22,7 +22,7 @@ button:disabled{opacity:.45}
 nav{display:flex;gap:8px;margin-top:8px}
 nav button[aria-pressed=true]{background:var(--hi);color:#17242b;font-weight:700}
 </style><script src="https://accounts.google.com/gsi/client" async></script></head><body><main>
-<nav><button id="tabCam" aria-pressed="true">Camera</button><button id="tabPics" aria-pressed="false">Photos</button></nav>
+<nav><button id="tabCam" aria-pressed="true">Camera</button><button id="tabPics" aria-pressed="false">Photos</button><button id="tabExp" aria-pressed="false">Export</button></nav>
 <p id="msg" role="status"></p>
 <section id="cam">
 <div class="view"><video id="v" playsinline muted></video><pre id="stamp">Tap Start</pre></div>
@@ -32,7 +32,7 @@ nav button[aria-pressed=true]{background:var(--hi);color:#17242b;font-weight:700
 <input id="note" placeholder="Photo note" aria-label="Photo note">
 </section>
 <section id="pics" hidden>
-<div class="row"><button id="kml">Export KMZ</button><button id="csv">Export CSV log</button></div>
+
 <p id="count"></p>
 <div id="preview" hidden><img id="big" alt="Selected photo"><button id="share" class="main">Share / Save to Drive</button></div>
 <div id="thumbs"></div>
@@ -40,6 +40,11 @@ nav button[aria-pressed=true]{background:var(--hi);color:#17242b;font-weight:700
 <button id="connect">Sign in to Google Drive</button>
 <button id="open">Open my Drive folder</button>
 <p id="drive">Drive: not signed in</p>
+</section>
+<section id="exp" hidden>
+<p>Download all photos and view directions for Google Earth, or the data log.</p>
+<div class="row"><button id="kml">Export KMZ</button><button id="csv">Export CSV log</button></div>
+<p>App version 4</p>
 </section>
 </main><script>
 const $=id=>document.getElementById(id);
@@ -100,10 +105,10 @@ $('shot').onclick=async()=>{
     g.fillStyle='#fff';g.font=`600 ${f}px system-ui`;g.textBaseline='top';
     t.forEach((s,i)=>g.fillText(s,f,top+f/2+i*lh,c.width-2*f));
     const stamped=await jpeg(c);
-    const id='FC_'+d.toISOString().replace(/[:.]/g,'-');
+    const id=(slug($('project').value)||'FC')+'_'+d.toISOString().replace(/[:.]/g,'-');
     log.push({file:id+'.jpg',time:d.toISOString(),lat:p.latitude,lon:p.longitude,accuracy:p.accuracy,altitude:p.altitude,heading:h==null?'':Math.round(h),project:$('project').value,note:$('note').value,sha_stamped:await sha(stamped),sha_original:await sha(original)});
     let kept=true;try{localStorage.setItem('log',JSON.stringify(log))}catch(e){kept=false}
-    thumb(id+'.jpg',stamped);tab(true);tx('readwrite',s=>s.put(stamped,id+'.jpg')).then(upload).catch(()=>say('Preview will not be kept after closing.'));
+    thumb(id+'.jpg',stamped);tab('pics');tx('readwrite',s=>s.put(stamped,id+'.jpg')).then(upload).catch(()=>say('Preview will not be kept after closing.'));
     save(stamped,id+'.jpg');save(original,id+'_original.jpg');
     count();say(kept?'Saved to Downloads':'Photo saved, but the log could not be stored. Export it now.');
   }catch(e){say('Could not save the photo. Try again.')}
@@ -134,10 +139,17 @@ $('kml').onclick=async()=>{
       const b=await tx('readonly',s=>s.get(r.file));
       if(b)photos.push(['files/'+r.file,new Uint8Array(await b.arrayBuffer())]);else missing++;
       const info=x(`${r.project} ${r.note} | ${r.time} | Facing: ${r.heading} | Accuracy: ${Math.round(r.accuracy)} m`).replace(/]]>/g,'');
-      marks+=`<Placemark><name>${x(r.file)}</name><description><![CDATA[${b?`<img src="files/${r.file}" width="400"/><br/>`:''}${info}]]></description><Point><coordinates>${r.lon},${r.lat}</coordinates></Point></Placemark>`;
+      let view='',cone='';
+      if(r.heading!==''&&r.heading!=null){
+        const at=(deg,m)=>{const t=deg*Math.PI/180;return `${r.lon+m*Math.sin(t)/(111320*Math.cos(r.lat*Math.PI/180))},${r.lat+m*Math.cos(t)/111320},0`};
+        const arc=[-30,-15,0,15,30].map(o=>at(r.heading+o,20)).join(' ');
+        view=`<LookAt><longitude>${r.lon}</longitude><latitude>${r.lat}</latitude><altitude>0</altitude><heading>${r.heading}</heading><tilt>60</tilt><range>60</range></LookAt>`;
+        cone=`<Placemark><name>View of ${x(r.file)}</name><Style><LineStyle><color>ff3fd2ff</color><width>2</width></LineStyle><PolyStyle><color>663fd2ff</color></PolyStyle></Style><Polygon><outerBoundaryIs><LinearRing><coordinates>${r.lon},${r.lat},0 ${arc} ${r.lon},${r.lat},0</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>`;
+      }
+      marks+=cone+`<Placemark><name>${x(r.file)}</name>${view}<description><![CDATA[${b?`<img src="files/${r.file}" width="400"/><br/>`:''}${info}]]></description><Point><coordinates>${r.lon},${r.lat}</coordinates></Point></Placemark>`;
     }
     const kml=`<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Field photos</name>${marks}</Document></kml>`;
-    save(zip([['doc.kml',new TextEncoder().encode(kml)],...photos]),'field-photos.kmz');
+    save(zip([['doc.kml',new TextEncoder().encode(kml)],...photos]),(slug($('project').value)||'field-photos')+'.kmz');
     say(missing?`KMZ saved. ${missing} older photo(s) are points without pictures.`:'KMZ saved to Downloads');
   }catch(e){say('Could not build the KMZ. Try again.')}
 };
@@ -166,11 +178,11 @@ $('share').onclick=async()=>{
   if(!navigator.canShare||!navigator.canShare(data))return say('Sharing is not supported here. Use Chrome on your phone, or find the photo in Downloads.');
   try{await navigator.share(data)}catch(e){if(e.name!=='AbortError')say('Could not share. Try again.')}
 };
-function tab(pics){
-  $('cam').hidden=pics;$('pics').hidden=!pics;
-  $('tabCam').setAttribute('aria-pressed',!pics);$('tabPics').setAttribute('aria-pressed',pics);
+function tab(n){
+  for(const [s,t] of [['cam','tabCam'],['pics','tabPics'],['exp','tabExp']]){$(s).hidden=s!==n;$(t).setAttribute('aria-pressed',s===n)}
 }
-$('tabCam').onclick=()=>tab(false);$('tabPics').onclick=()=>tab(true);
+$('tabCam').onclick=()=>tab('cam');$('tabPics').onclick=()=>tab('pics');$('tabExp').onclick=()=>tab('exp');
+const slug=t=>String(t||'').trim().replace(/[^\p{L}\p{M}\p{N}-]+/gu,'_').replace(/^_+|_+$/g,'').slice(0,40);
 
 // Google Drive: the drive.file scope only reaches files this app creates
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return ''}};
@@ -196,13 +208,17 @@ async function api(url,opts){
   if(!r.ok){const e=new Error('Drive error '+r.status);e.status=r.status;throw e}
   return r.json();
 }
-async function folderId(){
-  let f=ls('folderId');
-  if(!f){
-    f=(await api('https://www.googleapis.com/drive/v3/files',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Field Camera',mimeType:'application/vnd.google-apps.folder'})})).id;
-    ls('folderId',f);
-  }
-  return f;
+async function makeFolder(name,parent){
+  return (await api('https://www.googleapis.com/drive/v3/files',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,mimeType:'application/vnd.google-apps.folder',parents:parent?[parent]:undefined})})).id;
+}
+// Field Camera / <project name>
+async function folderId(project){
+  let root=ls('folderId');
+  if(!root){root=await makeFolder('Field Camera');ls('folderId',root)}
+  const name=String(project||'').trim()||'No project';
+  let map={};try{map=JSON.parse(ls('projects'))||{}}catch(e){}
+  if(!Object.hasOwn(map,name)){map[name]=await makeFolder(name,root);ls('projects',JSON.stringify(map))}
+  return map[name];
 }
 async function upload(){
   if(!token||Date.now()>expires)return status('tap Sign in to upload '+log.filter(r=>!r.uploaded).length+' waiting photo(s)');
@@ -215,14 +231,14 @@ async function upload(){
       if(!blob){skip.add(r.file);missing++;continue}
       status('uploading '+r.file);
       const form=new FormData();
-      form.append('metadata',new Blob([JSON.stringify({name:r.file,parents:[await folderId()],description:`${r.project}\n${r.note}\n${r.lat}, ${r.lon}\n${r.time}\nSHA-256 ${r.sha_stamped}`})],{type:'application/json'}));
+      form.append('metadata',new Blob([JSON.stringify({name:r.file,parents:[await folderId(r.project)],description:`${r.project}\n${r.note}\n${r.lat}, ${r.lon}\n${r.time}\nSHA-256 ${r.sha_stamped}`})],{type:'application/json'}));
       form.append('file',blob);
       await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',{method:'POST',headers:{},body:form});
       r.uploaded=true;ls('log',JSON.stringify(log));
     }
     status(missing?missing+' older photo(s) not stored in the app; upload those from Downloads':'all photos uploaded');
   }catch(e){
-    if(e.status===404)ls('folderId','');
+    if(e.status===404){ls('folderId','');ls('projects','')}
     status('upload paused ('+e.message+'). Tap Sign in to retry.');
   }
   busy=false;
