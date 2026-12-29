@@ -22,6 +22,13 @@ button:disabled{opacity:.45}
 [hidden]{display:none}
 nav{display:flex;gap:8px;margin-top:8px}
 nav button[aria-pressed=true]{background:var(--hi);color:#17242b;font-weight:700}
+html,body{max-width:100%;overflow-x:hidden}
+body{overflow-wrap:anywhere}
+video{max-height:52vh;max-height:52dvh;object-fit:contain}
+.view{min-height:200px}
+#stamp{font-size:11px;padding:4px 8px}
+#big{max-height:60vh;object-fit:contain}
+.row>*{min-width:0}
 </style><script src="https://accounts.google.com/gsi/client" async></script></head><body><main>
 <div class="view"><video id="v" playsinline muted></video><pre id="stamp">Tap Start</pre></div>
 <p id="msg" role="status"></p><p id="gps"></p>
@@ -47,7 +54,7 @@ nav button[aria-pressed=true]{background:var(--hi);color:#17242b;font-weight:700
 <div class="row"><button id="kml">Export KMZ</button><button id="onlykml">Export KML</button></div>
 <button id="csv">Export CSV log</button>
 <button id="send">Upload KMZ to Drive</button>
-<p>App version 8</p>
+<p>App version 9</p>
 </section>
 <button id="sharekmz" hidden>Share last uploaded KMZ link</button>
 <nav><button id="tabPro" aria-pressed="false">Projects</button></nav>
