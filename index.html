@@ -24,6 +24,7 @@ nav button[aria-pressed=true]{background:var(--hi);color:#17242b;font-weight:700
 </style><script src="https://accounts.google.com/gsi/client" async></script></head><body><main>
 <nav><button id="tabCam" aria-pressed="true">Camera</button><button id="tabPics" aria-pressed="false">Photos</button><button id="tabExp" aria-pressed="false">Export</button></nav>
 <p id="msg" role="status"></p>
+<p id="gps"></p>
 <section id="cam">
 <div class="view"><video id="v" playsinline muted></video><pre id="stamp">Tap Start</pre></div>
 <button id="start" class="main">Start camera and GPS</button>
@@ -44,7 +45,9 @@ nav button[aria-pressed=true]{background:var(--hi);color:#17242b;font-weight:700
 <section id="exp" hidden>
 <p>Download all photos and view directions for Google Earth, or the data log.</p>
 <div class="row"><button id="kml">Export KMZ</button><button id="csv">Export CSV log</button></div>
-<p>App version 4</p>
+<button id="send">Upload KMZ to Drive</button>
+<button id="sharekmz" hidden>Share KMZ link</button>
+<p>App version 5</p>
 </section>
 </main><script>
 const $=id=>document.getElementById(id);
@@ -79,7 +82,7 @@ $('start').onclick=async()=>{
     const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:4096},height:{ideal:3072}}});
     $('v').srcObject=s;await $('v').play();
   }catch(e){say('Camera blocked. Open this page over https and allow camera access.');return}
-  navigator.geolocation.watchPosition(p=>{pos=p;say('')},()=>say('No location. Turn on GPS and allow location access.'),{enableHighAccuracy:true,maximumAge:0});
+  navigator.geolocation.watchPosition(p=>{pos=p;say('');const a=p.coords.accuracy;$('gps').textContent=`GPS ±${a.toFixed(1)} m `+(a<=1?'(1 m target reached)':'(target 1 m)')+(heading==null?' · no compass':'')},()=>say('No location. Turn on GPS and allow location access.'),{enableHighAccuracy:true,maximumAge:0});
   addEventListener('deviceorientationabsolute',orient);
   setInterval(()=>$('stamp').textContent=lines(new Date()).join('\n'),500);
   $('start').hidden=true;$('shot').disabled=false;
@@ -130,8 +133,7 @@ function zip(files){
   const size=dir.reduce((t,p)=>t+p.length,0);
   return new Blob([...parts,...dir,rec(0x06054b50,[[0,2],[0,2],[files.length,2],[files.length,2],[size,4],[off,4],[0,2]])],{type:'application/vnd.google-earth.kmz'});
 }
-$('kml').onclick=async()=>{
-  if(!log.length)return say('No photos to export yet.');
+async function buildKmz(){
   say('Building KMZ…');
   try{
     const photos=[];let missing=0,marks='';
@@ -142,16 +144,43 @@ $('kml').onclick=async()=>{
       let view='',cone='';
       if(r.heading!==''&&r.heading!=null){
         const at=(deg,m)=>{const t=deg*Math.PI/180;return `${r.lon+m*Math.sin(t)/(111320*Math.cos(r.lat*Math.PI/180))},${r.lat+m*Math.cos(t)/111320},0`};
-        const arc=[-30,-15,0,15,30].map(o=>at(r.heading+o,20)).join(' ');
+        const arc=[-30,-15,0,15,30].map(o=>at(r.heading+o,40)).join(' ');
         view=`<LookAt><longitude>${r.lon}</longitude><latitude>${r.lat}</latitude><altitude>0</altitude><heading>${r.heading}</heading><tilt>60</tilt><range>60</range></LookAt>`;
         cone=`<Placemark><name>View of ${x(r.file)}</name><Style><LineStyle><color>ff3fd2ff</color><width>2</width></LineStyle><PolyStyle><color>663fd2ff</color></PolyStyle></Style><Polygon><outerBoundaryIs><LinearRing><coordinates>${r.lon},${r.lat},0 ${arc} ${r.lon},${r.lat},0</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>`;
       }
       marks+=cone+`<Placemark><name>${x(r.file)}</name>${view}<description><![CDATA[${b?`<img src="files/${r.file}" width="400"/><br/>`:''}${info}]]></description><Point><coordinates>${r.lon},${r.lat}</coordinates></Point></Placemark>`;
     }
     const kml=`<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Field photos</name>${marks}</Document></kml>`;
-    save(zip([['doc.kml',new TextEncoder().encode(kml)],...photos]),(slug($('project').value)||'field-photos')+'.kmz');
-    say(missing?`KMZ saved. ${missing} older photo(s) are points without pictures.`:'KMZ saved to Downloads');
+    const blob=(zip([['doc.kml',new TextEncoder().encode(kml)],...photos]));
+    const blind=log.filter(r=>r.heading===''||r.heading==null).length;
+    const note=(missing?` ${missing} photo(s) have no picture.`:'')+(blind?` ${blind} of ${log.length} have no compass reading, so no fan.`:'');
+    return {blob,note,name:(slug($('project').value)||'field-photos')+'.kmz'};
   }catch(e){say('Could not build the KMZ. Try again.')}
+}
+$('kml').onclick=async()=>{
+  if(!log.length)return say('No photos to export yet.');
+  const k=await buildKmz();if(k){save(k.blob,k.name);say('KMZ saved to Downloads.'+k.note)}
+};
+let link='';
+$('send').onclick=async()=>{
+  if(!log.length)return say('No photos to export yet.');
+  if(!token||Date.now()>expires)return say('Sign in to Google Drive on the Photos tab first.');
+  const k=await buildKmz();if(!k)return;
+  try{
+    say('Uploading KMZ…');
+    let root=ls('folderId');if(!root){root=await makeFolder('Field Camera');ls('folderId',root)}
+    const form=new FormData();
+    form.append('metadata',new Blob([JSON.stringify({name:k.name,parents:[root]})],{type:'application/json'}));
+    form.append('file',k.blob);
+    link=(await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=webViewLink',{method:'POST',headers:{},body:form})).webViewLink;
+    $('sharekmz').hidden=false;say('KMZ is in your Field Camera folder.'+k.note);
+  }catch(e){if(e.status===404){ls('folderId','');ls('projects','')}say('KMZ upload failed. Try again.')}
+};
+$('sharekmz').onclick=async()=>{
+  try{
+    if(navigator.share)await navigator.share({title:'Field photos KMZ',url:link});
+    else{await navigator.clipboard.writeText(link);say('Link copied.')}
+  }catch(e){if(e.name!=='AbortError')say('Could not share. Open your Drive folder instead.')}
 };
 $('csv').onclick=()=>{
   if(!log.length)return say('No photos to export yet.');
