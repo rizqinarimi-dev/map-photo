@@ -28,13 +28,14 @@ nav button[aria-pressed=true]{background:var(--hi);color:#17242b;font-weight:700
 <button id="shot" class="main" disabled hidden>Take photo</button>
 <input id="project" placeholder="Project name" aria-label="Project name">
 <input id="note" placeholder="Photo note" aria-label="Photo note">
+<button id="cal">Calibrate compass</button>
 <label><input type="checkbox" id="keep" checked style="width:auto"> Also save copies to phone Downloads</label>
 <nav><button id="tabPics" aria-pressed="true">Photos</button><button id="tabExp" aria-pressed="false">Export</button></nav>
 <section id="pics">
 <p id="count"></p>
 <div id="ptabs" style="display:flex;flex-wrap:wrap;gap:6px"></div>
 <div id="thumbs"></div>
-<div id="preview" hidden><img id="big" alt="Selected photo"><button id="share" class="main">Share / Save to Drive</button><div class="row"><button id="onekmz">This photo KMZ</button><button id="onesend">Send it to Drive</button></div><button id="del">Delete this photo</button></div>
+<div id="preview" hidden><img id="big" alt="Selected photo"><button id="share" class="main">Share / Save to Drive</button><div class="row"><button id="onekmz">This photo KMZ</button><button id="onesend">Send it to Drive</button></div><button id="fix">Correct view direction</button><button id="del">Delete this photo</button></div>
 <input id="client" placeholder="Google OAuth client ID" aria-label="Google OAuth client ID">
 <button id="connect">Sign in to Google Drive</button>
 <button id="open">Open my Drive folder</button>
@@ -45,7 +46,7 @@ nav button[aria-pressed=true]{background:var(--hi);color:#17242b;font-weight:700
 <div class="row"><button id="kml">Export KMZ</button><button id="onlykml">Export KML</button></div>
 <button id="csv">Export CSV log</button>
 <button id="send">Upload KMZ to Drive</button>
-<p>App version 7</p>
+<p>App version 8</p>
 </section>
 <button id="sharekmz" hidden>Share last uploaded KMZ link</button>
 <nav><button id="tabPro" aria-pressed="false">Projects</button></nav>
@@ -70,13 +71,20 @@ function lines(d){
     $('note').value
   ].filter(Boolean);
 }
+let sx=0,sy=0,offset=0;
+try{offset=Number(localStorage.getItem('offset'))||0}catch(e){}
+const bearing=text=>{const t=prompt(text);if(t===null||!t.trim())return null;const n=Number(t);return n>=0&&n<=360?n%360:(alert('Enter a number from 0 to 360.'),null)};
 function orient(e){
   if(!e.absolute||e.alpha==null)return;
   const r=Math.PI/180,x=e.beta*r,y=e.gamma*r,z=e.alpha*r;
   // direction the back camera points
   const vx=-Math.cos(z)*Math.sin(y)-Math.sin(z)*Math.sin(x)*Math.cos(y);
   const vy=-Math.sin(z)*Math.sin(y)+Math.cos(z)*Math.sin(x)*Math.cos(y);
-  heading=(Math.atan2(vx,vy)/r+360)%360;
+  // ignore readings when the camera points almost straight up or down
+  if(Math.hypot(vx,vy)<0.35){heading=null;return}
+  const h=Math.atan2(vx,vy);
+  sx=sx*0.85+Math.sin(h)*0.15;sy=sy*0.85+Math.cos(h)*0.15;
+  heading=(Math.atan2(sx,sy)/r+offset+720)%360;
 }
 $('start').onclick=async()=>{
   try{
@@ -228,6 +236,20 @@ async function remove(list,project){
   busy=false;count();await gallery();projects();
 }
 const current=()=>log.filter(r=>selected&&r.file===selected.name);
+$('cal').onclick=()=>{
+  if(heading==null)return say('Start the camera and hold the phone upright first.');
+  const now=heading,n=bearing('Point the camera at a landmark. Enter its true direction in degrees (0 = north, 90 = east).');
+  if(n===null)return;
+  offset=(offset+n-now+540)%360-180;heading=n;
+  try{localStorage.setItem('offset',offset)}catch(e){}
+  say('Compass adjusted by '+Math.round(offset)+'°');
+};
+$('fix').onclick=()=>{
+  const r=current()[0];if(!r)return;
+  const n=bearing('Correct direction for this photo, 0 to 360 degrees. Now: '+(r.heading===''?'none':r.heading));
+  if(n===null)return;
+  r.heading=Math.round(n);r.heading_edited=true;saveLog();say('Direction updated. Export the KMZ again.');
+};
 $('del').onclick=()=>remove(current());
 $('onekmz').onclick=()=>exportKmz(current(),selected.name.replace('.jpg',''));
 $('onesend').onclick=()=>sendKmz(current(),selected.name.replace('.jpg',''));
