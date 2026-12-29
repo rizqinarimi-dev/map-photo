@@ -22,20 +22,21 @@ button:disabled{opacity:.45}
 nav{display:flex;gap:8px;margin-top:8px}
 nav button[aria-pressed=true]{background:var(--hi);color:#17242b;font-weight:700}
 </style><script src="https://accounts.google.com/gsi/client" async></script></head><body><main>
-<nav><button id="tabCam" aria-pressed="true">Camera</button><button id="tabPics" aria-pressed="false">Photos</button><button id="tabExp" aria-pressed="false">Export</button></nav>
+<nav><button id="tabCam" aria-pressed="true">Camera</button><button id="tabPics" aria-pressed="false">Photos</button><button id="tabExp" aria-pressed="false">Export</button><button id="tabPro" aria-pressed="false">Projects</button></nav>
 <p id="msg" role="status"></p>
 <p id="gps"></p>
 <section id="cam">
 <div class="view"><video id="v" playsinline muted></video><pre id="stamp">Tap Start</pre></div>
 <button id="start" class="main">Start camera and GPS</button>
 <button id="shot" class="main" disabled>Take photo</button>
+<label><input type="checkbox" id="keep" checked style="width:auto"> Also save copies to phone Downloads</label>
 <input id="project" placeholder="Project name" aria-label="Project name">
 <input id="note" placeholder="Photo note" aria-label="Photo note">
 </section>
 <section id="pics" hidden>
 
 <p id="count"></p>
-<div id="preview" hidden><img id="big" alt="Selected photo"><button id="share" class="main">Share / Save to Drive</button></div>
+<div id="preview" hidden><img id="big" alt="Selected photo"><button id="share" class="main">Share / Save to Drive</button><div class="row"><button id="onekmz">This photo KMZ</button><button id="onesend">Send it to Drive</button></div><button id="del">Delete this photo</button></div>
 <div id="thumbs"></div>
 <input id="client" placeholder="Google OAuth client ID" aria-label="Google OAuth client ID">
 <button id="connect">Sign in to Google Drive</button>
@@ -46,9 +47,10 @@ nav button[aria-pressed=true]{background:var(--hi);color:#17242b;font-weight:700
 <p>Download all photos and view directions for Google Earth, or the data log.</p>
 <div class="row"><button id="kml">Export KMZ</button><button id="csv">Export CSV log</button></div>
 <button id="send">Upload KMZ to Drive</button>
-<button id="sharekmz" hidden>Share KMZ link</button>
-<p>App version 5</p>
+<p>App version 6</p>
 </section>
+<section id="pro" hidden><div id="list"></div></section>
+<button id="sharekmz" hidden>Share last uploaded KMZ link</button>
 </main><script>
 const $=id=>document.getElementById(id);
 let pos=null,heading=null,log=[];
@@ -112,8 +114,8 @@ $('shot').onclick=async()=>{
     log.push({file:id+'.jpg',time:d.toISOString(),lat:p.latitude,lon:p.longitude,accuracy:p.accuracy,altitude:p.altitude,heading:h==null?'':Math.round(h),project:$('project').value,note:$('note').value,sha_stamped:await sha(stamped),sha_original:await sha(original)});
     let kept=true;try{localStorage.setItem('log',JSON.stringify(log))}catch(e){kept=false}
     thumb(id+'.jpg',stamped);tab('pics');tx('readwrite',s=>s.put(stamped,id+'.jpg')).then(upload).catch(()=>say('Preview will not be kept after closing.'));
-    save(stamped,id+'.jpg');save(original,id+'_original.jpg');
-    count();say(kept?'Saved to Downloads':'Photo saved, but the log could not be stored. Export it now.');
+    if($('keep').checked){save(stamped,id+'.jpg');save(original,id+'_original.jpg')}
+    count();say(kept?'Photo saved':'Photo saved, but the log could not be stored. Export it now.');
   }catch(e){say('Could not save the photo. Try again.')}
   $('shot').disabled=false;
 };
@@ -133,11 +135,11 @@ function zip(files){
   const size=dir.reduce((t,p)=>t+p.length,0);
   return new Blob([...parts,...dir,rec(0x06054b50,[[0,2],[0,2],[files.length,2],[files.length,2],[size,4],[off,4],[0,2]])],{type:'application/vnd.google-earth.kmz'});
 }
-async function buildKmz(){
+async function buildKmz(list=log,fname){
   say('Building KMZ…');
   try{
     const photos=[];let missing=0,marks='';
-    for(const r of log){
+    for(const r of list){
       const b=await tx('readonly',s=>s.get(r.file));
       if(b)photos.push(['files/'+r.file,new Uint8Array(await b.arrayBuffer())]);else missing++;
       const info=x(`${r.project} ${r.note} | ${r.time} | Facing: ${r.heading} | Accuracy: ${Math.round(r.accuracy)} m`).replace(/]]>/g,'');
@@ -152,41 +154,95 @@ async function buildKmz(){
     }
     const kml=`<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Field photos</name>${marks}</Document></kml>`;
     const blob=(zip([['doc.kml',new TextEncoder().encode(kml)],...photos]));
-    const blind=log.filter(r=>r.heading===''||r.heading==null).length;
-    const note=(missing?` ${missing} photo(s) have no picture.`:'')+(blind?` ${blind} of ${log.length} have no compass reading, so no fan.`:'');
-    return {blob,note,name:(slug($('project').value)||'field-photos')+'.kmz'};
+    const blind=list.filter(r=>r.heading===''||r.heading==null).length;
+    const note=(missing?` ${missing} photo(s) have no picture.`:'')+(blind?` ${blind} of ${list.length} have no compass reading, so no fan.`:'');
+    return {blob,note,name:(fname||'all-photos')+'.kmz'};
   }catch(e){say('Could not build the KMZ. Try again.')}
 }
-$('kml').onclick=async()=>{
-  if(!log.length)return say('No photos to export yet.');
-  const k=await buildKmz();if(k){save(k.blob,k.name);say('KMZ saved to Downloads.'+k.note)}
-};
+const signed=()=>token&&Date.now()<expires;
+const pname=r=>String(r.project||'').trim()||'No project';
+const saveLog=()=>ls('log',JSON.stringify(log));
+const sent=()=>{try{return JSON.parse(ls('kmz'))||[]}catch(e){return []}};
+async function gallery(){
+  $('thumbs').textContent='';$('preview').hidden=true;selected=null;
+  for(const r of log.slice(-24)){try{const b=await tx('readonly',s=>s.get(r.file));if(b)thumb(r.file,b)}catch(e){}}
+}
+async function exportKmz(list,name){
+  if(!list.length)return say('No photos to export yet.');
+  const k=await buildKmz(list,name);if(k){save(k.blob,k.name);say('KMZ saved to Downloads.'+k.note)}
+}
 let link='';
-$('send').onclick=async()=>{
-  if(!log.length)return say('No photos to export yet.');
-  if(!token||Date.now()>expires)return say('Sign in to Google Drive on the Photos tab first.');
-  const k=await buildKmz();if(!k)return;
+async function sendKmz(list,name){
+  if(!list.length)return say('No photos to export yet.');
+  if(!signed())return say('Sign in to Google Drive on the Photos tab first.');
+  const k=await buildKmz(list,name);if(!k)return;
   try{
     say('Uploading KMZ…');
     let root=ls('folderId');if(!root){root=await makeFolder('Field Camera');ls('folderId',root)}
     const form=new FormData();
     form.append('metadata',new Blob([JSON.stringify({name:k.name,parents:[root]})],{type:'application/json'}));
     form.append('file',k.blob);
-    link=(await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=webViewLink',{method:'POST',headers:{},body:form})).webViewLink;
-    $('sharekmz').hidden=false;say('KMZ is in your Field Camera folder.'+k.note);
+    const f=await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink',{method:'POST',headers:{},body:form});
+    ls('kmz',JSON.stringify([...sent(),{id:f.id,files:list.map(r=>r.file)}]));
+    link=f.webViewLink;$('sharekmz').hidden=false;say('KMZ is in your Field Camera folder.'+k.note);
   }catch(e){if(e.status===404){ls('folderId','');ls('projects','')}say('KMZ upload failed. Try again.')}
-};
+}
+const trash=async id=>{try{await api('https://www.googleapis.com/drive/v3/files/'+id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:'{"trashed":true}'})}catch(e){if(e.status!==404)throw e}};
+async function remove(list,project){
+  if(busy)return say('Wait for the upload to finish.');
+  const names=new Set(list.map(r=>r.file)),kmz=sent(),hit=kmz.filter(k=>k.files.some(f=>names.has(f)));
+  const online=list.some(r=>r.uploaded)||hit.length;
+  if(online&&!signed())return say('Sign in to Google Drive first, so the Drive copies can be deleted too.');
+  if(!confirm(`Delete ${project?'project "'+project+'" ('+list.length+' photos)':'this photo'} from the app and Drive? Files in phone Downloads stay.`))return;
+  busy=true;
+  try{
+    for(const k of hit)await trash(k.id);
+    for(const r of list)if(r.driveId)await trash(r.driveId);
+    if(project){
+      let map={};try{map=JSON.parse(ls('projects'))||{}}catch(e){}
+      if(Object.hasOwn(map,project)){await trash(map[project]);delete map[project];ls('projects',JSON.stringify(map))}
+    }
+    for(const r of list)await tx('readwrite',s=>s.delete(r.file));
+    log=log.filter(r=>!names.has(r.file));saveLog();
+    ls('kmz',JSON.stringify(kmz.filter(k=>!hit.includes(k))));
+    link='';$('sharekmz').hidden=true;
+    say(list.some(r=>r.uploaded&&!r.driveId)&&!project?'Deleted here. This older Drive copy must be deleted in Drive.':'Deleted.');
+  }catch(e){say('Could not delete everything. Try again.')}
+  busy=false;count();await gallery();projects();
+}
+const current=()=>log.filter(r=>selected&&r.file===selected.name);
+$('del').onclick=()=>remove(current());
+$('onekmz').onclick=()=>exportKmz(current(),selected.name.replace('.jpg',''));
+$('onesend').onclick=()=>sendKmz(current(),selected.name.replace('.jpg',''));
+$('kml').onclick=()=>exportKmz(log);
+$('send').onclick=()=>sendKmz(log);
+function projects(){
+  const box=$('list');box.textContent=log.length?'':'No projects yet.';
+  for(const n of [...new Set(log.map(pname))]){
+    const list=log.filter(r=>pname(r)===n),d=document.createElement('details');
+    const add=(tag,text,fn)=>{const e=document.createElement(tag);e.textContent=text;if(fn)e.onclick=fn;d.append(e);return e};
+    d.style.cssText='border:1px solid var(--line);border-radius:6px;padding:10px;margin:8px 0';
+    add('summary',`${n} (${list.length} photos)`);
+    for(const r of list)add('p',`${r.file} · ${new Date(r.time).toLocaleString('en-GB')} · ${r.lat.toFixed(6)}, ${r.lon.toFixed(6)} · ${r.note||'no note'}`).style.fontSize='13px';
+    add('button','Project KMZ',()=>exportKmz(list,slug(n)));
+    add('button','Send project KMZ to Drive',()=>sendKmz(list,slug(n)));
+    add('button','Project log (CSV)',()=>csv(list,slug(n)+'-log.csv'));
+    add('button','Delete project',()=>remove(list,n));
+    box.append(d);
+  }
+}
 $('sharekmz').onclick=async()=>{
   try{
     if(navigator.share)await navigator.share({title:'Field photos KMZ',url:link});
     else{await navigator.clipboard.writeText(link);say('Link copied.')}
   }catch(e){if(e.name!=='AbortError')say('Could not share. Open your Drive folder instead.')}
 };
-$('csv').onclick=()=>{
-  if(!log.length)return say('No photos to export yet.');
-  const k=Object.keys(log[0]),q=s=>{s=String(s??'');if(/^[=+@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
-  save(new Blob([[k.join(','),...log.map(r=>k.map(n=>q(r[n])).join(','))].join('\n')],{type:'text/csv'}),'field-photos.csv');
-};
+function csv(list,fname){
+  if(!list.length)return say('No photos to export yet.');
+  const k=[...new Set(list.flatMap(Object.keys))],q=s=>{s=String(s??'');if(/^[=+@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+  save(new Blob([[k.join(','),...list.map(r=>k.map(n=>q(r[n])).join(','))].join('\n')],{type:'text/csv'}),fname);
+}
+$('csv').onclick=()=>csv(log,'all-photos.csv');
 // photos are kept in this browser for preview and sharing
 const db=new Promise((ok,no)=>{const r=indexedDB.open('fieldcam',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const tx=async(mode,fn)=>{const d=await db;return new Promise((ok,no)=>{const t=d.transaction('p',mode),q=fn(t.objectStore('p'));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)})};
@@ -201,16 +257,16 @@ function thumb(name,blob){
   const i=new Image();i.src=URL.createObjectURL(blob);i.alt=name;i.onclick=()=>show(name,blob,i);
   $('thumbs').prepend(i);show(name,blob,i);
 }
-(async()=>{for(const r of log.slice(-12)){const b=await tx('readonly',s=>s.get(r.file));if(b)thumb(r.file,b)}})().catch(()=>{});
+gallery();
 $('share').onclick=async()=>{
   const data={files:[selected]};
   if(!navigator.canShare||!navigator.canShare(data))return say('Sharing is not supported here. Use Chrome on your phone, or find the photo in Downloads.');
   try{await navigator.share(data)}catch(e){if(e.name!=='AbortError')say('Could not share. Try again.')}
 };
 function tab(n){
-  for(const [s,t] of [['cam','tabCam'],['pics','tabPics'],['exp','tabExp']]){$(s).hidden=s!==n;$(t).setAttribute('aria-pressed',s===n)}
+  for(const [s,t] of [['cam','tabCam'],['pics','tabPics'],['exp','tabExp'],['pro','tabPro']]){$(s).hidden=s!==n;$(t).setAttribute('aria-pressed',s===n)}
 }
-$('tabCam').onclick=()=>tab('cam');$('tabPics').onclick=()=>tab('pics');$('tabExp').onclick=()=>tab('exp');
+$('tabCam').onclick=()=>tab('cam');$('tabPics').onclick=()=>tab('pics');$('tabExp').onclick=()=>tab('exp');$('tabPro').onclick=()=>{tab('pro');projects()};
 const slug=t=>String(t||'').trim().replace(/[^\p{L}\p{M}\p{N}-]+/gu,'_').replace(/^_+|_+$/g,'').slice(0,40);
 
 // Google Drive: the drive.file scope only reaches files this app creates
@@ -262,7 +318,7 @@ async function upload(){
       const form=new FormData();
       form.append('metadata',new Blob([JSON.stringify({name:r.file,parents:[await folderId(r.project)],description:`${r.project}\n${r.note}\n${r.lat}, ${r.lon}\n${r.time}\nSHA-256 ${r.sha_stamped}`})],{type:'application/json'}));
       form.append('file',blob);
-      await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',{method:'POST',headers:{},body:form});
+      r.driveId=(await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',{method:'POST',headers:{},body:form})).id;
       r.uploaded=true;ls('log',JSON.stringify(log));
     }
     status(missing?missing+' older photo(s) not stored in the app; upload those from Downloads':'all photos uploaded');
