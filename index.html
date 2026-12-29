@@ -50,8 +50,12 @@ body.cam #dial{width:min(80vw,55vh)}
 body.cam #turn{display:flex;gap:8px;position:fixed;z-index:21;right:10px;top:calc(60px + env(safe-area-inset-top));flex-direction:column}
 #turn button{width:auto;margin:0;padding:10px 14px;background:#000a}
 .view::after{display:none}
+#deg{white-space:nowrap;top:-30px}
+body.cam #dial{width:min(76vw,44vh)}
+body.cam #turn{flex-direction:row;justify-content:center;left:0;right:0;top:calc(50% + min(38vw,22vh) + 10px)}
+#turn button{min-width:64px}
 </style><script src="https://accounts.google.com/gsi/client" async></script></head><body><main>
-<div class="view"><video id="v" playsinline muted></video><div id="comp"><div id="dial"><span id="deg">--</span><b style="color:#ff6b5e">N</b><b>E</b><b>S</b><b>W</b></div></div><pre id="stamp">Tap Start</pre></div>
+<div class="view"><video id="v" playsinline muted></video><div id="comp"><div id="dial"><svg id="rose" viewBox="-100 -100 200 200" aria-hidden="true" style="width:100%;height:100%;fill:#fff;font:700 13px system-ui;text-anchor:middle;dominant-baseline:central"><path d="M-98 0H98M0-98V98" stroke="#ffd23f" stroke-width="1.5"/><path d="M0-98V0" stroke="#ff6b5e" stroke-width="3"/><path transform="rotate(0)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(10)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(20)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(30)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(40)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(50)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(60)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(70)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(80)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(90)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(100)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(110)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(120)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(130)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(140)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(150)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(160)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(170)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(180)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(190)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(200)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(210)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(220)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(230)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(240)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(250)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(260)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(270)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(280)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(290)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(300)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(310)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(320)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(330)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(340)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(350)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><text transform="rotate(0) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">N</text><text transform="rotate(30) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">30</text><text transform="rotate(60) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">60</text><text transform="rotate(90) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">E</text><text transform="rotate(120) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">120</text><text transform="rotate(150) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">150</text><text transform="rotate(180) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">S</text><text transform="rotate(210) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">210</text><text transform="rotate(240) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">240</text><text transform="rotate(270) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">W</text><text transform="rotate(300) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">300</text><text transform="rotate(330) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">330</text></svg><span id="deg">--</span></div></div><pre id="stamp">Tap Start</pre></div>
 <p id="msg" role="status"></p><p id="gps"></p>
 <button id="start" class="main">Start camera and GPS</button>
 <div id="turn"><button id="left" aria-label="Decrease direction">◀</button><button id="right" aria-label="Increase direction">▶</button><button id="reset">Reset</button></div>
@@ -77,7 +81,7 @@ body.cam #turn{display:flex;gap:8px;position:fixed;z-index:21;right:10px;top:cal
 <div class="row"><button id="kml">Export KMZ</button><button id="onlykml">Export KML</button></div>
 <button id="csv">Export CSV log</button>
 <button id="send">Upload KMZ to Drive</button>
-<p>App version 13</p>
+<p>App version 14</p>
 </section>
 <button id="sharekmz" hidden>Share last uploaded KMZ link</button>
 <nav><button id="tabPro" aria-pressed="false">Projects</button></nav>
@@ -105,7 +109,9 @@ function lines(d){
 let sx=0,sy=0,offset=0;
 try{offset=Number(localStorage.getItem('offset'))||0}catch(e){}
 const bearing=text=>{const t=prompt(text);if(t===null||!t.trim())return null;const n=Number(t);return n>=0&&n<=360?n%360:(alert('Enter a number from 0 to 360.'),null)};
+let tilt=null;
 function orient(e){
+  if(e.beta!=null)tilt=Math.round(e.beta-90);
   if(!e.absolute||e.alpha==null)return;
   const r=Math.PI/180,x=e.beta*r,y=e.gamma*r,z=e.alpha*r;
   // direction the back camera points
@@ -422,8 +428,8 @@ $('open').onclick=()=>{
   window.open('https://drive.google.com/drive/'+(f?'folders/'+f:'my-drive'),'_blank','noopener');
 };
 function drawCompass(){
-  $('deg').textContent=heading==null?'--':Math.round(heading)%360+'°';
-  [...$('dial').querySelectorAll('b')].forEach((e,i)=>e.style.setProperty('--a',(i*90-(heading||0))+'deg'));
+  $('deg').textContent=(heading==null?'--':Math.round(heading)%360+'°')+(tilt==null?'':' · tilt '+tilt+'°');
+  $('rose').style.transform=`rotate(${-(heading||0)}deg)`;
 }
 setInterval(drawCompass,200);
 function nudge(d){
