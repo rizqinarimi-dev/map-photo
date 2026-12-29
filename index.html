@@ -1,0 +1,105 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Field Camera</title>
+<style>
+:root{--bg:#17242b;--ink:#f2f5f3;--hi:#ffd23f;--line:#3b4f59}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom)}
+main{max-width:600px;margin:auto}
+.view{position:relative;background:#000;min-height:240px;margin:12px 0}
+video{width:100%;display:block}
+#stamp{position:absolute;left:0;right:0;bottom:0;margin:0;padding:8px;background:#000a;font:600 13px/1.45 system-ui;white-space:pre-wrap;border-left:4px solid var(--hi)}
+input,button{font:inherit;width:100%;padding:12px;margin-bottom:8px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--ink)}
+button.main{background:var(--hi);color:#17242b;border:0;font-weight:700;font-size:20px;padding:18px}
+button:disabled{opacity:.45}
+.row{display:flex;gap:8px}
+#msg{color:var(--hi);min-height:1.4em}
+</style></head><body><main>
+<div class="view"><video id="v" playsinline muted></video><pre id="stamp">Tap Start</pre></div>
+<p id="msg" role="status"></p>
+<button id="start" class="main">Start camera and GPS</button>
+<button id="shot" class="main" disabled>Take photo</button>
+<input id="project" placeholder="Project name" aria-label="Project name">
+<input id="note" placeholder="Photo note" aria-label="Photo note">
+<div class="row"><button id="kml">Export KML</button><button id="csv">Export CSV log</button></div>
+<p id="count"></p>
+</main><script>
+const $=id=>document.getElementById(id);
+let pos=null,heading=null,log=[];
+try{log=JSON.parse(localStorage.getItem('log'))||[];$('project').value=localStorage.getItem('project')||''}catch(e){}
+const say=t=>$('msg').textContent=t;
+const count=()=>$('count').textContent=log.length+' photo(s) in the log';
+count();
+$('project').oninput=e=>{try{localStorage.setItem('project',e.target.value)}catch(_){}};
+
+function lines(d){
+  const c=pos&&pos.coords;
+  return [
+    $('project').value,
+    c?`${c.latitude.toFixed(6)}, ${c.longitude.toFixed(6)}  ±${Math.round(c.accuracy)} m`:'Waiting for GPS…',
+    c&&c.altitude!=null?`Altitude ${Math.round(c.altitude)} m`:'',
+    heading!=null?`Facing ${Math.round(heading)%360}° ${['N','NE','E','SE','S','SW','W','NW'][Math.round(heading/45)%8]} (magnetic)`:'Compass unavailable',
+    d.toLocaleString('en-GB',{timeZoneName:'short'}),
+    $('note').value
+  ].filter(Boolean);
+}
+function orient(e){
+  if(!e.absolute||e.alpha==null)return;
+  const r=Math.PI/180,x=e.beta*r,y=e.gamma*r,z=e.alpha*r;
+  // direction the back camera points
+  const vx=-Math.cos(z)*Math.sin(y)-Math.sin(z)*Math.sin(x)*Math.cos(y);
+  const vy=-Math.sin(z)*Math.sin(y)+Math.cos(z)*Math.sin(x)*Math.cos(y);
+  heading=(Math.atan2(vx,vy)/r+360)%360;
+}
+$('start').onclick=async()=>{
+  try{
+    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:4096},height:{ideal:3072}}});
+    $('v').srcObject=s;await $('v').play();
+  }catch(e){say('Camera blocked. Open this page over https and allow camera access.');return}
+  navigator.geolocation.watchPosition(p=>{pos=p;say('')},()=>say('No location. Turn on GPS and allow location access.'),{enableHighAccuracy:true,maximumAge:0});
+  addEventListener('deviceorientationabsolute',orient);
+  setInterval(()=>$('stamp').textContent=lines(new Date()).join('\n'),500);
+  $('start').hidden=true;$('shot').disabled=false;
+};
+function save(blob,name){
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+}
+const jpeg=c=>new Promise(r=>c.toBlob(r,'image/jpeg',.92));
+const sha=async b=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',await b.arrayBuffer()))].map(x=>x.toString(16).padStart(2,'0')).join('');
+
+$('shot').onclick=async()=>{
+  if(!pos||Date.now()-pos.timestamp>60000&&!confirm('GPS fix is over a minute old. Take anyway?')){if(!pos)say('Wait for a GPS fix first.');return}
+  $('shot').disabled=true;
+  try{
+    const v=$('v'),c=document.createElement('canvas'),g=c.getContext('2d'),d=new Date(),t=lines(d);
+    const p=pos.coords,h=heading;
+    c.width=v.videoWidth;c.height=v.videoHeight;g.drawImage(v,0,0);
+    const original=await jpeg(c);
+    const f=Math.round(Math.min(c.width,c.height)/32),lh=f*1.4,top=c.height-t.length*lh-f;
+    g.fillStyle='rgba(0,0,0,.6)';g.fillRect(0,top,c.width,c.height-top);
+    g.fillStyle='#ffd23f';g.fillRect(0,top,f/3,c.height-top);
+    g.fillStyle='#fff';g.font=`600 ${f}px system-ui`;g.textBaseline='top';
+    t.forEach((s,i)=>g.fillText(s,f,top+f/2+i*lh,c.width-2*f));
+    const stamped=await jpeg(c);
+    const id='FC_'+d.toISOString().replace(/[:.]/g,'-');
+    log.push({file:id+'.jpg',time:d.toISOString(),lat:p.latitude,lon:p.longitude,accuracy:p.accuracy,altitude:p.altitude,heading:h==null?'':Math.round(h),project:$('project').value,note:$('note').value,sha_stamped:await sha(stamped),sha_original:await sha(original)});
+    let kept=true;try{localStorage.setItem('log',JSON.stringify(log))}catch(e){kept=false}
+    save(stamped,id+'.jpg');save(original,id+'_original.jpg');
+    count();say(kept?'Saved to Downloads':'Photo saved, but the log could not be stored. Export it now.');
+  }catch(e){say('Could not save the photo. Try again.')}
+  $('shot').disabled=false;
+};
+const x=s=>String(s??'').replace(/[<>&]/g,m=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[m]));
+$('kml').onclick=()=>{
+  if(!log.length)return say('No photos to export yet.');
+  const marks=log.map(r=>`<Placemark><name>${x(r.note||r.file)}</name><description>${x(`${r.project}\n${r.file}\n${r.time}\nFacing: ${r.heading}\nAccuracy: ${Math.round(r.accuracy)} m`)}</description><Point><coordinates>${r.lon},${r.lat}</coordinates></Point></Placemark>`).join('');
+  save(new Blob([`<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document>${marks}</Document></kml>`],{type:'application/vnd.google-earth.kml+xml'}),'field-photos.kml');
+};
+$('csv').onclick=()=>{
+  if(!log.length)return say('No photos to export yet.');
+  const k=Object.keys(log[0]),q=s=>{s=String(s??'');if(/^[=+@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+  save(new Blob([[k.join(','),...log.map(r=>k.map(n=>q(r[n])).join(','))].join('\n')],{type:'text/csv'}),'field-photos.csv');
+};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
