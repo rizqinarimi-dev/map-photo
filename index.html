@@ -32,7 +32,7 @@ nav button[aria-pressed=true]{background:var(--hi);color:#17242b;font-weight:700
 <input id="note" placeholder="Photo note" aria-label="Photo note">
 </section>
 <section id="pics" hidden>
-<div class="row"><button id="kml">Export KML</button><button id="csv">Export CSV log</button></div>
+<div class="row"><button id="kml">Export KMZ</button><button id="csv">Export CSV log</button></div>
 <p id="count"></p>
 <div id="preview" hidden><img id="big" alt="Selected photo"><button id="share" class="main">Share / Save to Drive</button></div>
 <div id="thumbs"></div>
@@ -110,10 +110,36 @@ $('shot').onclick=async()=>{
   $('shot').disabled=false;
 };
 const x=s=>String(s??'').replace(/[<>&]/g,m=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[m]));
-$('kml').onclick=()=>{
+// minimal uncompressed zip (JPEGs do not shrink further)
+function crc32(u){let c=-1;for(let i=0;i<u.length;i++){c^=u[i];for(let k=0;k<8;k++)c=c>>>1^(0xEDB88320&-(c&1))}return ~c>>>0}
+function zip(files){
+  const parts=[],dir=[];let off=0;
+  const rec=(sig,fields)=>{const a=[];for(const [v,n] of [[sig,4],...fields])for(let i=0;i<n;i++)a.push(v>>>8*i&255);return new Uint8Array(a)};
+  for(const [name,data] of files){
+    const n=new TextEncoder().encode(name),c=crc32(data);
+    const common=[[20,2],[0x800,2],[0,2],[0,2],[33,2],[c,4],[data.length,4],[data.length,4],[n.length,2],[0,2]];
+    parts.push(rec(0x04034b50,common),n,data);
+    dir.push(rec(0x02014b50,[[20,2],...common,[0,2],[0,2],[0,2],[0,4],[off,4]]),n);
+    off+=30+n.length+data.length;
+  }
+  const size=dir.reduce((t,p)=>t+p.length,0);
+  return new Blob([...parts,...dir,rec(0x06054b50,[[0,2],[0,2],[files.length,2],[files.length,2],[size,4],[off,4],[0,2]])],{type:'application/vnd.google-earth.kmz'});
+}
+$('kml').onclick=async()=>{
   if(!log.length)return say('No photos to export yet.');
-  const marks=log.map(r=>`<Placemark><name>${x(r.note||r.file)}</name><description>${x(`${r.project}\n${r.file}\n${r.time}\nFacing: ${r.heading}\nAccuracy: ${Math.round(r.accuracy)} m`)}</description><Point><coordinates>${r.lon},${r.lat}</coordinates></Point></Placemark>`).join('');
-  save(new Blob([`<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document>${marks}</Document></kml>`],{type:'application/vnd.google-earth.kml+xml'}),'field-photos.kml');
+  say('Building KMZ…');
+  try{
+    const photos=[];let missing=0,marks='';
+    for(const r of log){
+      const b=await tx('readonly',s=>s.get(r.file));
+      if(b)photos.push(['files/'+r.file,new Uint8Array(await b.arrayBuffer())]);else missing++;
+      const info=x(`${r.project} ${r.note} | ${r.time} | Facing: ${r.heading} | Accuracy: ${Math.round(r.accuracy)} m`).replace(/]]>/g,'');
+      marks+=`<Placemark><name>${x(r.file)}</name><description><![CDATA[${b?`<img src="files/${r.file}" width="400"/><br/>`:''}${info}]]></description><Point><coordinates>${r.lon},${r.lat}</coordinates></Point></Placemark>`;
+    }
+    const kml=`<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Field photos</name>${marks}</Document></kml>`;
+    save(zip([['doc.kml',new TextEncoder().encode(kml)],...photos]),'field-photos.kmz');
+    say(missing?`KMZ saved. ${missing} older photo(s) are points without pictures.`:'KMZ saved to Downloads');
+  }catch(e){say('Could not build the KMZ. Try again.')}
 };
 $('csv').onclick=()=>{
   if(!log.length)return say('No photos to export yet.');
