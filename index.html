@@ -29,10 +29,20 @@ video{max-height:52vh;max-height:52dvh;object-fit:contain}
 #stamp{font-size:11px;padding:4px 8px}
 #big{max-height:60vh;object-fit:contain}
 .row>*{min-width:0}
+.view::after{content:"+";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--hi);font:300 40px system-ui;pointer-events:none}
+#done{display:none}
+body.cam{overflow:hidden}
+body.cam .view{position:fixed;inset:0;margin:0;z-index:20}
+body.cam video{width:100%;height:100%;max-height:none}
+body.cam #stamp{bottom:calc(100px + env(safe-area-inset-bottom))}
+body.cam #shot{position:fixed;left:12px;width:calc(100% - 24px);bottom:calc(16px + env(safe-area-inset-bottom));z-index:21}
+body.cam #done{display:block;position:fixed;top:calc(10px + env(safe-area-inset-top));right:10px;width:auto;z-index:21;background:#000a}
+body.cam #msg{position:fixed;top:calc(70px + env(safe-area-inset-top));left:12px;right:12px;z-index:21}
 </style><script src="https://accounts.google.com/gsi/client" async></script></head><body><main>
 <div class="view"><video id="v" playsinline muted></video><pre id="stamp">Tap Start</pre></div>
 <p id="msg" role="status"></p><p id="gps"></p>
 <button id="start" class="main">Start camera and GPS</button>
+<button id="done">✕ Close</button>
 <button id="shot" class="main" disabled hidden>Take photo</button>
 <input id="project" placeholder="Project name" aria-label="Project name">
 <input id="note" placeholder="Photo note" aria-label="Photo note">
@@ -54,7 +64,7 @@ video{max-height:52vh;max-height:52dvh;object-fit:contain}
 <div class="row"><button id="kml">Export KMZ</button><button id="onlykml">Export KML</button></div>
 <button id="csv">Export CSV log</button>
 <button id="send">Upload KMZ to Drive</button>
-<p>App version 9</p>
+<p>App version 10</p>
 </section>
 <button id="sharekmz" hidden>Share last uploaded KMZ link</button>
 <nav><button id="tabPro" aria-pressed="false">Projects</button></nav>
@@ -103,7 +113,12 @@ $('start').onclick=async()=>{
   addEventListener('deviceorientationabsolute',orient);
   setInterval(()=>$('stamp').textContent=lines(new Date()).join('\n'),500);
   $('start').hidden=true;$('shot').hidden=false;$('shot').disabled=false;
+  enter();
 };
+function mode(on){document.body.classList.toggle('cam',on);$('shot').textContent=on?'Take photo':'Open camera'}
+function enter(){history.pushState({cam:1},'');mode(true)}
+addEventListener('popstate',()=>mode(false));
+$('done').onclick=()=>history.back();
 function save(blob,name){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),10000);
@@ -245,12 +260,22 @@ async function remove(list,project){
 }
 const current=()=>log.filter(r=>selected&&r.file===selected.name);
 $('cal').onclick=()=>{
-  if(heading==null)return say('Start the camera and hold the phone upright first.');
-  const now=heading,n=bearing('Point the camera at a landmark. Enter its true direction in degrees (0 = north, 90 = east).');
-  if(n===null)return;
-  offset=(offset+n-now+540)%360-180;heading=n;
+  if(heading==null||!pos)return say('Start the camera, wait for GPS and hold the phone upright first.');
+  const now=heading,c=pos.coords;
+  const t=prompt('Put the + on a far landmark, then enter its coordinates (lat, lon) from Google Maps, or its true direction in degrees.');
+  if(!t||!t.trim())return;
+  const v=t.split(',').map(p=>p.trim()===''?NaN:Number(p));
+  let n=null,far='';
+  if(v.length===2&&Math.abs(v[0])<=90&&Math.abs(v[1])<=180){
+    const r=Math.PI/180,p1=c.latitude*r,p2=v[0]*r,dl=(v[1]-c.longitude)*r;
+    n=(Math.atan2(Math.sin(dl)*Math.cos(p2),Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl))/r+360)%360;
+    const d=6371000*Math.hypot(p2-p1,dl*Math.cos(p1));
+    if(d<Math.max(100,c.accuracy*10))far=' Landmark is close, so use one farther away for better accuracy.';
+  }else if(v.length===1&&v[0]>=0&&v[0]<=360)n=v[0];
+  if(n===null)return say('Enter coordinates like 4.59750, 101.09010 or a number from 0 to 360.');
+  offset=(offset+n-now+540)%360-180;heading=(n+360)%360;
   try{localStorage.setItem('offset',offset)}catch(e){}
-  say('Compass adjusted by '+Math.round(offset)+'°');
+  say('Compass adjusted by '+Math.round(offset)+'°.'+far);
 };
 $('fix').onclick=()=>{
   const r=current()[0];if(!r)return;
@@ -383,5 +408,7 @@ $('open').onclick=()=>{
   const f=ls('folderId');
   window.open('https://drive.google.com/drive/'+(f?'folders/'+f:'my-drive'),'_blank','noopener');
 };
+const capture=$('shot').onclick;
+$('shot').onclick=()=>document.body.classList.contains('cam')?capture():enter();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
