@@ -38,10 +38,19 @@ body.cam #stamp{bottom:calc(100px + env(safe-area-inset-bottom))}
 body.cam #shot{position:fixed;left:12px;width:calc(100% - 24px);bottom:calc(16px + env(safe-area-inset-bottom));z-index:21}
 body.cam #done{display:block;position:fixed;top:calc(10px + env(safe-area-inset-top));right:10px;width:auto;z-index:21;background:#000a}
 body.cam #msg{position:fixed;top:calc(70px + env(safe-area-inset-top));left:12px;right:12px;z-index:21}
+#comp{display:none;position:fixed;z-index:21;top:calc(10px + env(safe-area-inset-top));left:10px;text-align:center}
+body.cam #comp{display:block}
+#dial{position:relative;width:104px;height:104px;margin:auto;border-radius:50%;background:#000a;border:2px solid var(--hi)}
+#dial b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(var(--a)) translateY(-38px) rotate(calc(-1 * var(--a)))}
+#dial i{position:absolute;left:50%;top:-6px;transform:translateX(-50%);color:var(--hi);font-style:normal}
+#deg{position:absolute;inset:0;display:grid;place-items:center;font-weight:700}
+#comp button{width:auto;padding:8px 12px;margin:6px 2px 0;background:#000a}
 </style><script src="https://accounts.google.com/gsi/client" async></script></head><body><main>
 <div class="view"><video id="v" playsinline muted></video><pre id="stamp">Tap Start</pre></div>
 <p id="msg" role="status"></p><p id="gps"></p>
 <button id="start" class="main">Start camera and GPS</button>
+<div id="comp"><div id="dial"><i>▼</i><span id="deg">--</span><b style="color:#ff6b5e">N</b><b>E</b><b>S</b><b>W</b></div>
+<button id="left" aria-label="Turn compass left">◀</button><button id="reset">Reset</button><button id="right" aria-label="Turn compass right">▶</button></div>
 <button id="done">✕ Close</button>
 <button id="shot" class="main" disabled hidden>Take photo</button>
 <input id="project" placeholder="Project name" aria-label="Project name">
@@ -64,7 +73,7 @@ body.cam #msg{position:fixed;top:calc(70px + env(safe-area-inset-top));left:12px
 <div class="row"><button id="kml">Export KMZ</button><button id="onlykml">Export KML</button></div>
 <button id="csv">Export CSV log</button>
 <button id="send">Upload KMZ to Drive</button>
-<p>App version 10</p>
+<p>App version 11</p>
 </section>
 <button id="sharekmz" hidden>Share last uploaded KMZ link</button>
 <nav><button id="tabPro" aria-pressed="false">Projects</button></nav>
@@ -408,6 +417,18 @@ $('open').onclick=()=>{
   const f=ls('folderId');
   window.open('https://drive.google.com/drive/'+(f?'folders/'+f:'my-drive'),'_blank','noopener');
 };
+function drawCompass(){
+  $('deg').textContent=heading==null?'--':Math.round(heading)%360+'°';
+  [...$('dial').querySelectorAll('b')].forEach((e,i)=>e.style.setProperty('--a',(i*90-(heading||0))+'deg'));
+}
+setInterval(drawCompass,200);
+function nudge(d){
+  const next=d===null?0:(offset+d+540)%360-180;
+  if(heading!=null)heading=(heading+next-offset+720)%360;
+  offset=next;try{localStorage.setItem('offset',offset)}catch(e){}
+  drawCompass();
+}
+$('left').onclick=()=>nudge(-5);$('right').onclick=()=>nudge(5);$('reset').onclick=()=>nudge(null);
 const capture=$('shot').onclick;
 $('shot').onclick=()=>document.body.classList.contains('cam')?capture():enter();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
