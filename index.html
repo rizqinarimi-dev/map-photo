@@ -14,15 +14,33 @@ button.main{background:var(--hi);color:#17242b;border:0;font-weight:700;font-siz
 button:disabled{opacity:.45}
 .row{display:flex;gap:8px}
 #msg{color:var(--hi);min-height:1.4em}
-</style></head><body><main>
-<div class="view"><video id="v" playsinline muted></video><pre id="stamp">Tap Start</pre></div>
+#big{width:100%;border-radius:6px}
+#thumbs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+#thumbs img{width:72px;height:72px;object-fit:cover;border-radius:4px;border:2px solid transparent}
+#thumbs img.on{border-color:var(--hi)}
+[hidden]{display:none}
+nav{display:flex;gap:8px;margin-top:8px}
+nav button[aria-pressed=true]{background:var(--hi);color:#17242b;font-weight:700}
+</style><script src="https://accounts.google.com/gsi/client" async></script></head><body><main>
+<nav><button id="tabCam" aria-pressed="true">Camera</button><button id="tabPics" aria-pressed="false">Photos</button></nav>
 <p id="msg" role="status"></p>
+<section id="cam">
+<div class="view"><video id="v" playsinline muted></video><pre id="stamp">Tap Start</pre></div>
 <button id="start" class="main">Start camera and GPS</button>
 <button id="shot" class="main" disabled>Take photo</button>
 <input id="project" placeholder="Project name" aria-label="Project name">
 <input id="note" placeholder="Photo note" aria-label="Photo note">
+</section>
+<section id="pics" hidden>
 <div class="row"><button id="kml">Export KML</button><button id="csv">Export CSV log</button></div>
 <p id="count"></p>
+<div id="preview" hidden><img id="big" alt="Selected photo"><button id="share" class="main">Share / Save to Drive</button></div>
+<div id="thumbs"></div>
+<input id="client" placeholder="Google OAuth client ID" aria-label="Google OAuth client ID">
+<button id="connect">Sign in to Google Drive</button>
+<button id="open">Open my Drive folder</button>
+<p id="drive">Drive: not signed in</p>
+</section>
 </main><script>
 const $=id=>document.getElementById(id);
 let pos=null,heading=null,log=[];
@@ -85,6 +103,7 @@ $('shot').onclick=async()=>{
     const id='FC_'+d.toISOString().replace(/[:.]/g,'-');
     log.push({file:id+'.jpg',time:d.toISOString(),lat:p.latitude,lon:p.longitude,accuracy:p.accuracy,altitude:p.altitude,heading:h==null?'':Math.round(h),project:$('project').value,note:$('note').value,sha_stamped:await sha(stamped),sha_original:await sha(original)});
     let kept=true;try{localStorage.setItem('log',JSON.stringify(log))}catch(e){kept=false}
+    thumb(id+'.jpg',stamped);tab(true);tx('readwrite',s=>s.put(stamped,id+'.jpg')).then(upload).catch(()=>say('Preview will not be kept after closing.'));
     save(stamped,id+'.jpg');save(original,id+'_original.jpg');
     count();say(kept?'Saved to Downloads':'Photo saved, but the log could not be stored. Export it now.');
   }catch(e){say('Could not save the photo. Try again.')}
@@ -100,6 +119,92 @@ $('csv').onclick=()=>{
   if(!log.length)return say('No photos to export yet.');
   const k=Object.keys(log[0]),q=s=>{s=String(s??'');if(/^[=+@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
   save(new Blob([[k.join(','),...log.map(r=>k.map(n=>q(r[n])).join(','))].join('\n')],{type:'text/csv'}),'field-photos.csv');
+};
+// photos are kept in this browser for preview and sharing
+const db=new Promise((ok,no)=>{const r=indexedDB.open('fieldcam',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const tx=async(mode,fn)=>{const d=await db;return new Promise((ok,no)=>{const t=d.transaction('p',mode),q=fn(t.objectStore('p'));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)})};
+let selected=null;
+function show(name,blob,img){
+  selected=new File([blob],name,{type:'image/jpeg'});
+  if($('big').src)URL.revokeObjectURL($('big').src);
+  $('big').src=URL.createObjectURL(blob);$('preview').hidden=false;
+  document.querySelectorAll('#thumbs img').forEach(i=>i.classList.toggle('on',i===img));
+}
+function thumb(name,blob){
+  const i=new Image();i.src=URL.createObjectURL(blob);i.alt=name;i.onclick=()=>show(name,blob,i);
+  $('thumbs').prepend(i);show(name,blob,i);
+}
+(async()=>{for(const r of log.slice(-12)){const b=await tx('readonly',s=>s.get(r.file));if(b)thumb(r.file,b)}})().catch(()=>{});
+$('share').onclick=async()=>{
+  const data={files:[selected]};
+  if(!navigator.canShare||!navigator.canShare(data))return say('Sharing is not supported here. Use Chrome on your phone, or find the photo in Downloads.');
+  try{await navigator.share(data)}catch(e){if(e.name!=='AbortError')say('Could not share. Try again.')}
+};
+function tab(pics){
+  $('cam').hidden=pics;$('pics').hidden=!pics;
+  $('tabCam').setAttribute('aria-pressed',!pics);$('tabPics').setAttribute('aria-pressed',pics);
+}
+$('tabCam').onclick=()=>tab(false);$('tabPics').onclick=()=>tab(true);
+
+// Google Drive: the drive.file scope only reaches files this app creates
+const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return ''}};
+let token='',expires=0,busy=false;
+$('client').value=ls('client');
+const status=t=>$('drive').textContent='Drive: '+t;
+$('connect').onclick=()=>{
+  const id=$('client').value.trim();
+  if(!id.endsWith('.apps.googleusercontent.com'))return status('paste your client ID first');
+  if(!window.google)return status('Google sign-in did not load. Check your internet and reload.');
+  ls('client',id);
+  google.accounts.oauth2.initTokenClient({client_id:id,scope:'https://www.googleapis.com/auth/drive.file',
+    callback:r=>{
+      if(!r.access_token)return status('sign-in failed');
+      if(!google.accounts.oauth2.hasGrantedAllScopes(r,'https://www.googleapis.com/auth/drive.file'))return status('tick the Drive permission and sign in again');
+      token=r.access_token;expires=Date.now()+(r.expires_in-60)*1000;upload();
+    },
+    error_callback:()=>status('sign-in was closed or blocked')}).requestAccessToken();
+};
+async function api(url,opts){
+  const r=await fetch(url,{...opts,headers:{Authorization:'Bearer '+token,...opts.headers}});
+  if(r.status===401)token='';
+  if(!r.ok){const e=new Error('Drive error '+r.status);e.status=r.status;throw e}
+  return r.json();
+}
+async function folderId(){
+  let f=ls('folderId');
+  if(!f){
+    f=(await api('https://www.googleapis.com/drive/v3/files',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Field Camera',mimeType:'application/vnd.google-apps.folder'})})).id;
+    ls('folderId',f);
+  }
+  return f;
+}
+async function upload(){
+  if(!token||Date.now()>expires)return status('tap Sign in to upload '+log.filter(r=>!r.uploaded).length+' waiting photo(s)');
+  if(busy)return;busy=true;let missing=0;
+  try{
+    let r;
+    const skip=new Set();
+    while((r=log.find(x=>!x.uploaded&&!skip.has(x.file)))){
+      const blob=await tx('readonly',s=>s.get(r.file));
+      if(!blob){skip.add(r.file);missing++;continue}
+      status('uploading '+r.file);
+      const form=new FormData();
+      form.append('metadata',new Blob([JSON.stringify({name:r.file,parents:[await folderId()],description:`${r.project}\n${r.note}\n${r.lat}, ${r.lon}\n${r.time}\nSHA-256 ${r.sha_stamped}`})],{type:'application/json'}));
+      form.append('file',blob);
+      await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',{method:'POST',headers:{},body:form});
+      r.uploaded=true;ls('log',JSON.stringify(log));
+    }
+    status(missing?missing+' older photo(s) not stored in the app; upload those from Downloads':'all photos uploaded');
+  }catch(e){
+    if(e.status===404)ls('folderId','');
+    status('upload paused ('+e.message+'). Tap Sign in to retry.');
+  }
+  busy=false;
+}
+addEventListener('online',upload);
+$('open').onclick=()=>{
+  const f=ls('folderId');
+  window.open('https://drive.google.com/drive/'+(f?'folders/'+f:'my-drive'),'_blank','noopener');
 };
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
