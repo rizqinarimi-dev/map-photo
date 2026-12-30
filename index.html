@@ -58,6 +58,14 @@ body.cam #turn{flex-direction:row;justify-content:center;left:0;right:0;top:calc
 #ready{display:none;position:fixed;z-index:21;left:10px;top:calc(10px + env(safe-area-inset-top));background:#000c;border:2px solid;border-radius:20px;padding:6px 12px;font-weight:700;color:#ff5a4f;max-width:70%}
 body.cam #ready{display:block}
 #ready.ok{color:#3ddc6d}
+@media (orientation:landscape){
+body.cam #shot{left:auto;right:calc(12px + env(safe-area-inset-right));width:130px;top:50%;bottom:auto;transform:translateY(-50%)}
+body.cam #stamp{bottom:0;right:auto;max-width:45%}
+body.cam #dial{width:52vh}
+body.cam #turn{top:auto;bottom:8px;left:45%;right:auto}
+body.cam #done{right:calc(10px + env(safe-area-inset-right))}
+body.cam #deg{top:-24px}
+}
 </style><script src="https://accounts.google.com/gsi/client" async></script></head><body><main>
 <div class="view"><video id="v" playsinline muted></video><div id="comp"><div id="dial"><svg id="rose" viewBox="-100 -100 200 200" aria-hidden="true" style="width:100%;height:100%;fill:#fff;font:700 13px system-ui;text-anchor:middle;dominant-baseline:central"><path d="M-98 0H98M0-98V98" stroke="#ffd23f" stroke-width="1.5"/><path d="M0-98V0" stroke="#ff6b5e" stroke-width="3"/><path transform="rotate(0)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(10)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(20)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(30)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(40)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(50)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(60)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(70)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(80)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(90)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(100)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(110)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(120)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(130)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(140)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(150)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(160)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(170)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(180)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(190)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(200)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(210)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(220)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(230)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(240)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(250)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(260)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(270)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(280)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(290)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(300)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(310)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(320)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(330)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(340)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(350)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><text transform="rotate(0) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">N</text><text transform="rotate(30) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">30</text><text transform="rotate(60) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">60</text><text transform="rotate(90) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">E</text><text transform="rotate(120) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">120</text><text transform="rotate(150) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">150</text><text transform="rotate(180) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">S</text><text transform="rotate(210) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">210</text><text transform="rotate(240) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">240</text><text transform="rotate(270) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">W</text><text transform="rotate(300) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">300</text><text transform="rotate(330) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">330</text></svg><span id="deg">--</span></div></div><pre id="stamp">Tap Start</pre></div>
 <p id="msg" role="status"></p><p id="gps"></p>
@@ -87,7 +95,7 @@ body.cam #ready{display:block}
 <div class="row"><button id="kml">Export KMZ</button><button id="onlykml">Export KML</button></div>
 <button id="csv">Export CSV log</button>
 <button id="send">Upload KMZ to Drive</button>
-<p>App version 18</p>
+<p>App version 19</p>
 </section>
 <button id="sharekmz" hidden>Share last uploaded KMZ link</button>
 <nav><button id="tabPro" aria-pressed="false">Projects</button></nav>
@@ -117,9 +125,9 @@ try{offset=Number(localStorage.getItem('offset'))||0}catch(e){}
 const bearing=text=>{const t=prompt(text);if(t===null||!t.trim())return null;const n=Number(t);return n>=0&&n<=360?n%360:(alert('Enter a number from 0 to 360.'),null)};
 let tilt=null;
 function orient(e){
-  if(e.beta!=null)tilt=Math.round(e.beta-90);
+  if(e.beta!=null&&e.gamma!=null)tilt=Math.round(Math.asin(-Math.cos(e.beta*Math.PI/180)*Math.cos(e.gamma*Math.PI/180))*180/Math.PI);
   if(typeof e.webkitCompassHeading==='number'){
-    const h=e.webkitCompassHeading*Math.PI/180;
+    const h=(e.webkitCompassHeading+((screen.orientation&&screen.orientation.angle)||window.orientation||0))*Math.PI/180;
     sx=sx*0.85+Math.sin(h)*0.15;sy=sy*0.85+Math.cos(h)*0.15;
     heading=(Math.atan2(sx,sy)*180/Math.PI+offset+720)%360;return;
   }
@@ -178,7 +186,7 @@ $('shot').onclick=async()=>{
     let id=base;for(let n=2;log.some(r=>r.file===id+'.jpg');n++)id=base+'-'+n;
     log.push({file:id+'.jpg',time:d.toISOString(),lat:p.latitude,lon:p.longitude,accuracy:p.accuracy,altitude:p.altitude,heading:h==null?'':Math.round(h),project:$('project').value,note:$('note').value,sha_stamped:await sha(stamped),sha_original:await sha(original)});
     let kept=true;try{localStorage.setItem('log',JSON.stringify(log))}catch(e){kept=false}
-    tab('pics');view=pname(log[log.length-1]);tx('readwrite',s=>s.put(stamped,id+'.jpg')).then(()=>{gallery();upload()}).catch(()=>say('Preview will not be kept after closing.'));
+    tab('pics');view=pname(log[log.length-1]);tx('readwrite',s=>{s.put(original,'o:'+id+'.jpg');return s.put(stamped,id+'.jpg')}).then(()=>{gallery();upload()}).catch(()=>say('Preview will not be kept after closing.'));
     if($('keep').checked){save(stamped,id+'.jpg');save(original,id+'_original.jpg')}
     count();say(kept?'Photo saved':'Photo saved, but the log could not be stored. Export it now.');
   }catch(e){say('Could not save the photo. Try again.')}
@@ -206,6 +214,8 @@ async function buildKmz(list=log,fname,plain){
     const photos=[];let missing=0,marks='';
     for(const r of list){
       const b=await tx('readonly',s=>s.get(r.file));
+      const o=plain?null:await tx('readonly',s=>s.get('o:'+r.file));
+      if(o)photos.push([`files/${slug(r.note)||'No_note'}/${r.file.replace('.jpg','_original.jpg')}`,new Uint8Array(await o.arrayBuffer())]);
       if(b)photos.push([`files/${slug(r.note)||'No_note'}/${r.file}`,new Uint8Array(await b.arrayBuffer())]);else missing++;
       const info=x(`${r.project} ${r.note} | ${r.time} | Facing: ${r.heading} | Accuracy: ${Math.round(r.accuracy)} m`).replace(/]]>/g,'');
       let view='',cone='';
@@ -280,12 +290,12 @@ async function remove(list,project){
   busy=true;
   try{
     for(const k of hit)await trash(k.id);
-    for(const r of list)if(r.driveId)await trash(r.driveId);
+    for(const r of list){if(r.driveId)await trash(r.driveId);if(r.driveId2)await trash(r.driveId2)}
     if(project){
       let map={};try{map=JSON.parse(ls('projects'))||{}}catch(e){}
       if(Object.hasOwn(map,project)){await trash(map[project]);delete map[project];ls('projects',JSON.stringify(map))}
     }
-    for(const r of list)await tx('readwrite',s=>s.delete(r.file));
+    for(const r of list)await tx('readwrite',s=>{s.delete('o:'+r.file);return s.delete(r.file)});
     log=log.filter(r=>!names.has(r.file));saveLog();
     ls('kmz',JSON.stringify(kmz.filter(k=>!hit.includes(k))));
     link='';$('sharekmz').hidden=true;
@@ -441,6 +451,13 @@ async function upload(){
       form.append('metadata',new Blob([JSON.stringify({name:r.file,parents:[await folderId(r.project)],description:`${r.project}\n${r.note}\n${r.lat}, ${r.lon}\n${r.time}\nSHA-256 ${r.sha_stamped}`})],{type:'application/json'}));
       form.append('file',blob);
       r.driveId=(await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',{method:'POST',headers:{},body:form})).id;
+      const clean=await tx('readonly',s=>s.get('o:'+r.file));
+      if(clean){
+        const two=new FormData();
+        two.append('metadata',new Blob([JSON.stringify({name:r.file.replace('.jpg','_original.jpg'),parents:[await folderId(r.project)]})],{type:'application/json'}));
+        two.append('file',clean);
+        r.driveId2=(await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',{method:'POST',headers:{},body:two})).id;
+      }
       r.uploaded=true;ls('log',JSON.stringify(log));
     }
     status(missing?missing+' older photo(s) not stored in the app; upload those from Downloads':'all photos uploaded');
