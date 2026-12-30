@@ -87,7 +87,7 @@ body.cam #ready{display:block}
 <div class="row"><button id="kml">Export KMZ</button><button id="onlykml">Export KML</button></div>
 <button id="csv">Export CSV log</button>
 <button id="send">Upload KMZ to Drive</button>
-<p>App version 17</p>
+<p>App version 18</p>
 </section>
 <button id="sharekmz" hidden>Share last uploaded KMZ link</button>
 <nav><button id="tabPro" aria-pressed="false">Projects</button></nav>
@@ -206,7 +206,7 @@ async function buildKmz(list=log,fname,plain){
     const photos=[];let missing=0,marks='';
     for(const r of list){
       const b=await tx('readonly',s=>s.get(r.file));
-      if(b)photos.push(['files/'+r.file,new Uint8Array(await b.arrayBuffer())]);else missing++;
+      if(b)photos.push([`files/${slug(r.note)||'No_note'}/${r.file}`,new Uint8Array(await b.arrayBuffer())]);else missing++;
       const info=x(`${r.project} ${r.note} | ${r.time} | Facing: ${r.heading} | Accuracy: ${Math.round(r.accuracy)} m`).replace(/]]>/g,'');
       let view='',cone='';
       if(r.heading!==''&&r.heading!=null){
@@ -215,7 +215,7 @@ async function buildKmz(list=log,fname,plain){
         view=`<LookAt><longitude>${r.lon}</longitude><latitude>${r.lat}</latitude><altitude>0</altitude><heading>${r.heading}</heading><tilt>60</tilt><range>60</range></LookAt>`;
         cone=`<Placemark><name>View of ${x(r.file)}</name><Style><LineStyle><color>ff3fd2ff</color><width>2</width></LineStyle><PolyStyle><color>663fd2ff</color></PolyStyle></Style><Polygon><outerBoundaryIs><LinearRing><coordinates>${r.lon},${r.lat},0 ${arc} ${r.lon},${r.lat},0</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>`;
       }
-      marks+=cone+`<Placemark><name>${x(r.file.replace('.jpg',''))}</name>${view}<description><![CDATA[${b&&!plain?`<img src="files/${r.file}" width="400"/><br/>`:''}${info}]]></description><Point><coordinates>${r.lon},${r.lat}</coordinates></Point></Placemark>`;
+      marks+=cone+`<Placemark><name>${x(r.file.replace('.jpg',''))}</name>${view}<description><![CDATA[${b&&!plain?`<img src="files/${slug(r.note)||'No_note'}/${r.file}" width="400"/><br/>`:''}${info}]]></description><Point><coordinates>${r.lon},${r.lat}</coordinates></Point></Placemark>`;
     }
     const kml=`<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Field photos</name>${marks}</Document></kml>`;
     const blob=plain?new Blob([kml],{type:'application/vnd.google-earth.kml+xml'}):(zip([['doc.kml',new TextEncoder().encode(kml)],...photos]));
@@ -329,10 +329,6 @@ async function pack(list,name){
   const kmz=await buildKmz(list,name),kml=await buildKmz(list,name,true);if(!kmz||!kml)return;
   const files=[[kmz.name,kmz.blob],[kml.name,kml.blob],[name+'-log.csv',csv(list,'',true)]];
   const data=[];for(const [n,b] of files)data.push([n,new Uint8Array(await b.arrayBuffer())]);
-  for(const r of list){
-    const b=await tx('readonly',s=>s.get(r.file));
-    if(b)data.push([`photos/${slug(r.note)||'No_note'}/${r.file}`,new Uint8Array(await b.arrayBuffer())]);
-  }
   save(new Blob([zip(data)],{type:'application/zip'}),name+'-package.zip');
   say(name+'-package.zip saved to Downloads.'+kmz.note);
 }
@@ -344,7 +340,7 @@ function projects(){
     d.style.cssText='border:1px solid var(--line);border-radius:6px;padding:10px;margin:8px 0';
     add('summary',`${n} (${list.length} photos)`);
     for(const r of list)add('p',`${r.file} · ${new Date(r.time).toLocaleString('en-GB')} · ${r.lat.toFixed(6)}, ${r.lon.toFixed(6)} · ${r.note||'no note'}`).style.fontSize='13px';
-    add('button','Project package (KMZ + KML + photos + log)',()=>pack(list,slug(n)));
+    add('button','Project package (KMZ + KML + log)',()=>pack(list,slug(n)));
     add('button','Project KMZ',()=>exportKmz(list,slug(n)));
     add('button','Project KML',()=>exportKmz(list,slug(n),true));
     add('button','Send project KMZ to Drive',()=>sendKmz(list,slug(n)));
