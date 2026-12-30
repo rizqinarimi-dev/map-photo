@@ -54,11 +54,15 @@ body.cam #turn{display:flex;gap:8px;position:fixed;z-index:21;right:10px;top:cal
 body.cam #dial{width:min(76vw,44vh)}
 body.cam #turn{flex-direction:row;justify-content:center;left:0;right:0;top:calc(50% + min(38vw,22vh) + 10px)}
 #turn button{min-width:64px}
+#ready{display:none;position:fixed;z-index:21;left:10px;top:calc(10px + env(safe-area-inset-top));background:#000c;border:2px solid;border-radius:20px;padding:6px 12px;font-weight:700;color:#ff5a4f;max-width:70%}
+body.cam #ready{display:block}
+#ready.ok{color:#3ddc6d}
 </style><script src="https://accounts.google.com/gsi/client" async></script></head><body><main>
 <div class="view"><video id="v" playsinline muted></video><div id="comp"><div id="dial"><svg id="rose" viewBox="-100 -100 200 200" aria-hidden="true" style="width:100%;height:100%;fill:#fff;font:700 13px system-ui;text-anchor:middle;dominant-baseline:central"><path d="M-98 0H98M0-98V98" stroke="#ffd23f" stroke-width="1.5"/><path d="M0-98V0" stroke="#ff6b5e" stroke-width="3"/><path transform="rotate(0)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(10)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(20)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(30)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(40)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(50)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(60)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(70)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(80)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(90)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(100)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(110)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(120)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(130)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(140)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(150)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(160)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(170)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(180)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(190)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(200)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(210)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(220)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(230)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(240)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(250)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(260)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(270)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(280)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(290)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(300)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(310)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(320)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(330)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(340)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(350)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><text transform="rotate(0) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">N</text><text transform="rotate(30) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">30</text><text transform="rotate(60) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">60</text><text transform="rotate(90) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">E</text><text transform="rotate(120) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">120</text><text transform="rotate(150) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">150</text><text transform="rotate(180) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">S</text><text transform="rotate(210) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">210</text><text transform="rotate(240) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">240</text><text transform="rotate(270) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">W</text><text transform="rotate(300) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">300</text><text transform="rotate(330) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">330</text></svg><span id="deg">--</span></div></div><pre id="stamp">Tap Start</pre></div>
 <p id="msg" role="status"></p><p id="gps"></p>
 <button id="start" class="main">Start camera and GPS</button>
 <div id="turn"><button id="left" aria-label="Decrease direction">◀</button><button id="right" aria-label="Increase direction">▶</button><button id="reset">Reset</button></div>
+<div id="ready" role="status">● NOT READY</div>
 <button id="done">✕ Close</button>
 <button id="shot" class="main" disabled hidden>Take photo</button>
 <input id="project" placeholder="Project name" aria-label="Project name">
@@ -78,10 +82,11 @@ body.cam #turn{flex-direction:row;justify-content:center;left:0;right:0;top:calc
 </section>
 <section id="exp" hidden>
 <p>One file is made for each project.</p>
+<button id="package">Export project package (ZIP)</button>
 <div class="row"><button id="kml">Export KMZ</button><button id="onlykml">Export KML</button></div>
 <button id="csv">Export CSV log</button>
 <button id="send">Upload KMZ to Drive</button>
-<p>App version 14</p>
+<p>App version 16</p>
 </section>
 <button id="sharekmz" hidden>Share last uploaded KMZ link</button>
 <nav><button id="tabPro" aria-pressed="false">Projects</button></nav>
@@ -128,7 +133,7 @@ $('start').onclick=async()=>{
     const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:4096},height:{ideal:3072}}});
     $('v').srcObject=s;await $('v').play();
   }catch(e){say('Camera blocked. Open this page over https and allow camera access.');return}
-  navigator.geolocation.watchPosition(p=>{pos=p;say('');const a=p.coords.accuracy;$('gps').textContent=`GPS ±${a.toFixed(1)} m `+(a<=1?'(1 m target reached)':'(target 1 m)')+(heading==null?' · no compass':'')},()=>say('No location. Turn on GPS and allow location access.'),{enableHighAccuracy:true,maximumAge:0});
+  navigator.geolocation.watchPosition(p=>{pos=p;say('');const a=p.coords.accuracy;$('gps').textContent=`GPS ±${a.toFixed(1)} m `+(a<=5?'(5 m target reached)':'(target 5 m)')+(heading==null?' · no compass':'')},()=>say('No location. Turn on GPS and allow location access.'),{enableHighAccuracy:true,maximumAge:0});
   addEventListener('deviceorientationabsolute',orient);
   setInterval(()=>$('stamp').textContent=lines(new Date()).join('\n'),500);
   $('start').hidden=true;$('shot').hidden=false;$('shot').disabled=false;
@@ -159,7 +164,8 @@ $('shot').onclick=async()=>{
     g.fillStyle='#fff';g.font=`600 ${f}px system-ui`;g.textBaseline='top';
     t.forEach((s,i)=>g.fillText(s,f,top+f/2+i*lh,c.width-2*f));
     const stamped=await jpeg(c);
-    const id=(slug($('project').value)||'No_project')+'_'+d.toISOString().replace(/[:.]/g,'-');
+    const base=`${slug($('project').value)||'No_project'}-${slug($('note').value)||'No_note'}-${p.latitude.toFixed(6)},${p.longitude.toFixed(6)}`;
+    let id=base;for(let n=2;log.some(r=>r.file===id+'.jpg');n++)id=base+'-'+n;
     log.push({file:id+'.jpg',time:d.toISOString(),lat:p.latitude,lon:p.longitude,accuracy:p.accuracy,altitude:p.altitude,heading:h==null?'':Math.round(h),project:$('project').value,note:$('note').value,sha_stamped:await sha(stamped),sha_original:await sha(original)});
     let kept=true;try{localStorage.setItem('log',JSON.stringify(log))}catch(e){kept=false}
     tab('pics');view=pname(log[log.length-1]);tx('readwrite',s=>s.put(stamped,id+'.jpg')).then(()=>{gallery();upload()}).catch(()=>say('Preview will not be kept after closing.'));
@@ -199,7 +205,7 @@ async function buildKmz(list=log,fname,plain){
         view=`<LookAt><longitude>${r.lon}</longitude><latitude>${r.lat}</latitude><altitude>0</altitude><heading>${r.heading}</heading><tilt>60</tilt><range>60</range></LookAt>`;
         cone=`<Placemark><name>View of ${x(r.file)}</name><Style><LineStyle><color>ff3fd2ff</color><width>2</width></LineStyle><PolyStyle><color>663fd2ff</color></PolyStyle></Style><Polygon><outerBoundaryIs><LinearRing><coordinates>${r.lon},${r.lat},0 ${arc} ${r.lon},${r.lat},0</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>`;
       }
-      marks+=cone+`<Placemark><name>${x(r.file)}</name>${view}<description><![CDATA[${b&&!plain?`<img src="files/${r.file}" width="400"/><br/>`:''}${info}]]></description><Point><coordinates>${r.lon},${r.lat}</coordinates></Point></Placemark>`;
+      marks+=cone+`<Placemark><name>${x(r.file.replace('.jpg',''))}</name>${view}<description><![CDATA[${b&&!plain?`<img src="files/${r.file}" width="400"/><br/>`:''}${info}]]></description><Point><coordinates>${r.lon},${r.lat}</coordinates></Point></Placemark>`;
     }
     const kml=`<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Field photos</name>${marks}</Document></kml>`;
     const blob=plain?new Blob([kml],{type:'application/vnd.google-earth.kml+xml'}):(zip([['doc.kml',new TextEncoder().encode(kml)],...photos]));
@@ -308,6 +314,14 @@ $('onesend').onclick=()=>sendKmz(current(),selected.name.replace('.jpg',''));
 $('kml').onclick=()=>exportAll(exportKmz);
 $('onlykml').onclick=()=>exportAll((l,n)=>exportKmz(l,n,true));
 $('send').onclick=()=>exportAll(sendKmz);
+async function pack(list,name){
+  if(!list.length)return say('No photos to export yet.');
+  const kmz=await buildKmz(list,name),kml=await buildKmz(list,name,true);if(!kmz||!kml)return;
+  const files=[[kmz.name,kmz.blob],[kml.name,kml.blob],[name+'-log.csv',csv(list,'',true)]];
+  const data=[];for(const [n,b] of files)data.push([n,new Uint8Array(await b.arrayBuffer())]);
+  save(new Blob([zip(data)],{type:'application/zip'}),name+'-package.zip');
+  say(name+'-package.zip saved to Downloads.'+kmz.note);
+}
 function projects(){
   const box=$('list');box.textContent=log.length?'':'No projects yet.';
   for(const n of [...new Set(log.map(pname))]){
@@ -316,6 +330,7 @@ function projects(){
     d.style.cssText='border:1px solid var(--line);border-radius:6px;padding:10px;margin:8px 0';
     add('summary',`${n} (${list.length} photos)`);
     for(const r of list)add('p',`${r.file} · ${new Date(r.time).toLocaleString('en-GB')} · ${r.lat.toFixed(6)}, ${r.lon.toFixed(6)} · ${r.note||'no note'}`).style.fontSize='13px';
+    add('button','Project package (KMZ + KML + log)',()=>pack(list,slug(n)));
     add('button','Project KMZ',()=>exportKmz(list,slug(n)));
     add('button','Project KML',()=>exportKmz(list,slug(n),true));
     add('button','Send project KMZ to Drive',()=>sendKmz(list,slug(n)));
@@ -330,11 +345,14 @@ $('sharekmz').onclick=async()=>{
     else{await navigator.clipboard.writeText(link);say('Link copied.')}
   }catch(e){if(e.name!=='AbortError')say('Could not share. Open your Drive folder instead.')}
 };
-function csv(list,fname){
+function csv(list,fname,back){
   if(!list.length)return say('No photos to export yet.');
   const k=[...new Set(list.flatMap(Object.keys))],q=s=>{s=String(s??'');if(/^[=+@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
-  save(new Blob([[k.join(','),...list.map(r=>k.map(n=>q(r[n])).join(','))].join('\n')],{type:'text/csv'}),fname);
+  const out=new Blob(['\ufeff'+[k.join(','),...list.map(r=>k.map(n=>q(r[n])).join(','))].join('\n')],{type:'text/csv'});
+  if(back)return out;
+  save(out,fname);
 }
+$('package').onclick=()=>exportAll(pack);
 $('csv').onclick=()=>exportAll((l,n)=>csv(l,n+'-log.csv'));
 // photos are kept in this browser for preview and sharing
 const db=new Promise((ok,no)=>{const r=indexedDB.open('fieldcam',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
@@ -432,6 +450,11 @@ function drawCompass(){
   $('rose').style.transform=`rotate(${-(heading||0)}deg)`;
 }
 setInterval(drawCompass,200);
+setInterval(()=>{
+  const why=!pos?'no GPS':Date.now()-pos.timestamp>60000?'old GPS fix':pos.coords.accuracy>5?'GPS ±'+Math.round(pos.coords.accuracy)+' m':tilt==null?'no tilt':Math.abs(tilt)>10?'hold level':heading==null?'no compass':'';
+  $('ready').textContent=why?'● NOT READY: '+why:'● READY';
+  $('ready').classList.toggle('ok',!why);
+},300);
 function nudge(d){
   const next=d===null?0:(offset+d+540)%360-180;
   if(heading!=null)heading=(heading+next-offset+720)%360;
