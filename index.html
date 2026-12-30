@@ -1,6 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Field Camera</title>
+<link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="FieldCam">
 <link rel="manifest" href="manifest.json"><meta name="theme-color" content="#17242b">
 <style>
 :root{--bg:#17242b;--ink:#f2f5f3;--hi:#ffd23f;--line:#3b4f59}
@@ -86,7 +87,7 @@ body.cam #ready{display:block}
 <div class="row"><button id="kml">Export KMZ</button><button id="onlykml">Export KML</button></div>
 <button id="csv">Export CSV log</button>
 <button id="send">Upload KMZ to Drive</button>
-<p>App version 16</p>
+<p>App version 17</p>
 </section>
 <button id="sharekmz" hidden>Share last uploaded KMZ link</button>
 <nav><button id="tabPro" aria-pressed="false">Projects</button></nav>
@@ -117,6 +118,11 @@ const bearing=text=>{const t=prompt(text);if(t===null||!t.trim())return null;con
 let tilt=null;
 function orient(e){
   if(e.beta!=null)tilt=Math.round(e.beta-90);
+  if(typeof e.webkitCompassHeading==='number'){
+    const h=e.webkitCompassHeading*Math.PI/180;
+    sx=sx*0.85+Math.sin(h)*0.15;sy=sy*0.85+Math.cos(h)*0.15;
+    heading=(Math.atan2(sx,sy)*180/Math.PI+offset+720)%360;return;
+  }
   if(!e.absolute||e.alpha==null)return;
   const r=Math.PI/180,x=e.beta*r,y=e.gamma*r,z=e.alpha*r;
   // direction the back camera points
@@ -129,6 +135,10 @@ function orient(e){
   heading=(Math.atan2(sx,sy)/r+offset+720)%360;
 }
 $('start').onclick=async()=>{
+  // iPhone asks for motion access, and only straight after a tap
+  if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission){
+    try{if(await DeviceOrientationEvent.requestPermission()==='granted')addEventListener('deviceorientation',orient)}catch(e){}
+  }
   try{
     const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:4096},height:{ideal:3072}}});
     $('v').srcObject=s;await $('v').play();
@@ -319,6 +329,10 @@ async function pack(list,name){
   const kmz=await buildKmz(list,name),kml=await buildKmz(list,name,true);if(!kmz||!kml)return;
   const files=[[kmz.name,kmz.blob],[kml.name,kml.blob],[name+'-log.csv',csv(list,'',true)]];
   const data=[];for(const [n,b] of files)data.push([n,new Uint8Array(await b.arrayBuffer())]);
+  for(const r of list){
+    const b=await tx('readonly',s=>s.get(r.file));
+    if(b)data.push([`photos/${slug(r.note)||'No_note'}/${r.file}`,new Uint8Array(await b.arrayBuffer())]);
+  }
   save(new Blob([zip(data)],{type:'application/zip'}),name+'-package.zip');
   say(name+'-package.zip saved to Downloads.'+kmz.note);
 }
@@ -330,7 +344,7 @@ function projects(){
     d.style.cssText='border:1px solid var(--line);border-radius:6px;padding:10px;margin:8px 0';
     add('summary',`${n} (${list.length} photos)`);
     for(const r of list)add('p',`${r.file} · ${new Date(r.time).toLocaleString('en-GB')} · ${r.lat.toFixed(6)}, ${r.lon.toFixed(6)} · ${r.note||'no note'}`).style.fontSize='13px';
-    add('button','Project package (KMZ + KML + log)',()=>pack(list,slug(n)));
+    add('button','Project package (KMZ + KML + photos + log)',()=>pack(list,slug(n)));
     add('button','Project KMZ',()=>exportKmz(list,slug(n)));
     add('button','Project KML',()=>exportKmz(list,slug(n),true));
     add('button','Send project KMZ to Drive',()=>sendKmz(list,slug(n)));
