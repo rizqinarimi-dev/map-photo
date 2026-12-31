@@ -99,7 +99,7 @@ body.cam.sideways #deg{top:50%;transform:translate(-50%,-50%) rotate(var(--r))}
 <button id="pptx">PowerPoint report (with photos)</button>
 <button id="pdf">PDF report for WhatsApp</button>
 <button id="send">Upload KMZ to Drive</button>
-<p>App version 21</p>
+<p>App version 22</p>
 </section>
 <button id="sharepdf" class="main" hidden>Share PDF to WhatsApp</button>
 <button id="sharekmz" hidden>Share last uploaded KMZ link</button>
@@ -403,26 +403,50 @@ async function pages(list){
   for(const r of sorted(list)){
     const b=await tx('readonly',s=>s.get(r.file));
     const text=[r.file.replace('.jpg',''),`Project: ${pname(r)}   Note: ${r.note||'-'}`,`${new Date(r.time).toLocaleString('en-GB')}   ${r.lat.toFixed(6)}, ${r.lon.toFixed(6)}`,`Accuracy ±${Math.round(r.accuracy)} m   Facing ${r.heading===''?'-':r.heading+'°'}`];
-    if(!b){out.push({text});continue}
+    if(!b){out.push({r,text});continue}
     const m=await createImageBitmap(b),data=await new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result);f.readAsDataURL(b)});
-    out.push({text,data,w:m.width,h:m.height});m.close();
+    out.push({r,text,data,w:m.width,h:m.height});m.close();
   }
   return out;
 }
+let mapsMissing=0;
 const fit=(p,W,H)=>{const k=Math.min(W/p.w,H/p.h);return [p.w*k,p.h*k]};
+async function satellite(r){
+  const Z=18,W=512,H=768,N=256*2**Z,lat=r.lat*Math.PI/180;
+  const cx=(r.lon+180)/360*N,cy=(1-Math.log(Math.tan(lat)+1/Math.cos(lat))/Math.PI)/2*N;
+  const c=document.createElement('canvas'),g=c.getContext('2d');c.width=W;c.height=H;
+  const x0=cx-W/2,y0=cy-H/2,jobs=[];
+  for(let i=Math.floor(x0/256);i*256<x0+W;i++)for(let j=Math.floor(y0/256);j*256<y0+H;j++)jobs.push(new Promise((ok,no)=>{
+    const m=new Image();m.crossOrigin='anonymous';m.onload=()=>{g.drawImage(m,i*256-x0,j*256-y0);ok()};m.onerror=no;
+    m.src=`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${Z}/${j}/${i}`;
+  }));
+  await Promise.all(jobs);
+  const x=W/2,y=H/2,px=40/(40075016.7*Math.cos(lat)/N); // 40 m fan, as in the KMZ
+  if(r.heading!==''&&r.heading!=null){
+    const a=(r.heading-90)*Math.PI/180;
+    g.beginPath();g.moveTo(x,y);g.arc(x,y,px,a-Math.PI/6,a+Math.PI/6);g.closePath();
+    g.fillStyle='rgba(255,210,63,.4)';g.fill();g.strokeStyle='#ffd23f';g.lineWidth=3;g.stroke();
+  }
+  g.beginPath();g.arc(x,y,7,0,7);g.fillStyle='#ffd23f';g.fill();g.lineWidth=2;g.strokeStyle='#000';g.stroke();
+  g.fillStyle='rgba(0,0,0,.6)';g.fillRect(0,H-24,W,24);
+  g.fillStyle='#fff';g.font='12px system-ui';g.fillText('Imagery © Esri, Maxar, Earthstar Geographics',6,H-8,W-12);
+  return c.toDataURL('image/jpeg',.9);
+}
 async function makePptx(list,name){
   await load('https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js');
   const deck=new PptxGenJS();deck.layout='LAYOUT_WIDE';
   for(const p of await pages(list)){
     const sl=deck.addSlide();
-    if(p.data){const [w,h]=fit(p,12.3,5.6);sl.addImage({data:p.data,x:(13.33-w)/2,y:0.2,w,h})}
-    sl.addText(p.text.join('\n'),{x:0.4,y:5.9,w:12.5,h:1.45,fontSize:12});
+    if(p.data){const [w,h]=fit(p,8.6,5.6);sl.addImage({data:p.data,x:0.2+(8.6-w)/2,y:0.2,w,h})}
+    try{sl.addImage({data:await satellite(p.r),x:9.1,y:0.2,w:4,h:6})}
+    catch(e){mapsMissing++;sl.addText('Map not available offline',{x:9.1,y:2.8,w:4,h:0.5,fontSize:12})}
+    sl.addText(p.text.join('\n'),{x:0.4,y:5.9,w:8.5,h:1.45,fontSize:12});
   }
   return deck.write({outputType:'blob'});
 }
 async function pptxFile(list,name){
   if(!list.length)return say('No photos to export yet.');
-  try{say('Making PowerPoint…');const f=name+'_'+day()+'.pptx';save(await makePptx(list,name),f);say(f+' saved to Downloads.')}
+  try{say('Making PowerPoint…');mapsMissing=0;const f=name+'_'+day()+'.pptx';save(await makePptx(list,name),f);say(f+' saved to Downloads.'+(mapsMissing?' '+mapsMissing+' map(s) could not load.':''))}
   catch(e){say('Could not make the PowerPoint. Connect to the internet and try again.')}
 }
 let pdfs=[];
