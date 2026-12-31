@@ -69,7 +69,26 @@ body.cam #deg{top:-24px}
 body.cam.sideways #stamp{left:50%;top:50%;right:auto;bottom:auto;width:62vh;transform:translate(-50%,-50%) rotate(var(--r)) translateY(calc(50vw - 55px))}
 body.cam.sideways #deg{top:50%;transform:translate(-50%,-50%) rotate(var(--r))}
 @media (orientation:landscape){body.cam video{width:100vw;height:100vh;height:100dvh;object-fit:cover}}
+#home{position:fixed;inset:0;z-index:15;background:var(--bg);overflow:auto;padding:calc(20px + env(safe-area-inset-top)) 16px 20px}
+#home>*{display:block;width:100%;max-width:560px;margin-left:auto;margin-right:auto}
+#home button{margin-bottom:12px}
+#ptabs{display:none!important}
+#tabExp,#exp{display:none}
 </style><script src="https://accounts.google.com/gsi/client" async></script></head><body><main>
+<div id="home">
+<h1>FieldCam</h1>
+<input id="pno" placeholder="Project number" aria-label="Project number" autocomplete="off">
+<p id="homemsg" role="status"></p>
+<button class="main cat">JUNCTION PHOTO</button>
+<button class="main cat">BUS STOP PHOTO</button>
+<button class="main cat">BICYCLE LANE</button>
+<button class="main cat">PEDESTRIAN WALKWAY</button>
+<button class="main cat">OTHERS</button>
+<button class="main" id="exphome">EXPORT PROJECT PACKAGE</button>
+<div id="exlist" hidden></div>
+<p>App version 27</p>
+</div>
+<button id="back">← Main tabs</button>
 <div class="view"><video id="v" playsinline muted></video><div id="comp"><div id="dial"><svg id="rose" viewBox="-100 -100 200 200" aria-hidden="true" style="width:100%;height:100%;fill:#fff;font:700 13px system-ui;text-anchor:middle;dominant-baseline:central"><path d="M-98 0H98M0-98V98" stroke="#ffd23f" stroke-width="1.5"/><path d="M0-98V0" stroke="#ff6b5e" stroke-width="3"/><path transform="rotate(0)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(10)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(20)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(30)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(40)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(50)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(60)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(70)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(80)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(90)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(100)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(110)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(120)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(130)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(140)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(150)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(160)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(170)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(180)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(190)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(200)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(210)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(220)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(230)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(240)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(250)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(260)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(270)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(280)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(290)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(300)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(310)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(320)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(330)" d="M0-99V-87" stroke="#fff" stroke-width="2"/><path transform="rotate(340)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><path transform="rotate(350)" d="M0-99V-92" stroke="#fff" stroke-width="1"/><text transform="rotate(0) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">N</text><text transform="rotate(30) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">30</text><text transform="rotate(60) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">60</text><text transform="rotate(90) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">E</text><text transform="rotate(120) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">120</text><text transform="rotate(150) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">150</text><text transform="rotate(180) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">S</text><text transform="rotate(210) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">210</text><text transform="rotate(240) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">240</text><text transform="rotate(270) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">W</text><text transform="rotate(300) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">300</text><text transform="rotate(330) translate(0 -74)" style="paint-order:stroke;stroke:#000;stroke-width:3px">330</text></svg><span id="deg">--</span></div></div><pre id="stamp">Tap Start</pre></div>
 <p id="msg" role="status"></p><p id="gps"></p>
 <button id="start" class="main">Start camera and GPS</button>
@@ -77,7 +96,7 @@ body.cam.sideways #deg{top:50%;transform:translate(-50%,-50%) rotate(var(--r))}
 <div id="ready" role="status">● NOT READY</div>
 <button id="done">✕ Close</button>
 <button id="shot" class="main" disabled hidden>Take photo</button>
-<input id="project" placeholder="Project name" aria-label="Project name">
+<input id="project" type="hidden">
 <input id="note" placeholder="Photo note" aria-label="Photo note">
 <button id="cal">Calibrate compass</button>
 <label><input type="checkbox" id="keep" checked style="width:auto"> Also save copies to phone Downloads</label>
@@ -99,7 +118,7 @@ body.cam.sideways #deg{top:50%;transform:translate(-50%,-50%) rotate(var(--r))}
 <button id="pptx">PowerPoint report (with photos)</button>
 <button id="pdf">PDF report for WhatsApp</button>
 <button id="send">Send project packages to Drive</button>
-<p>App version 24</p>
+
 </section>
 <button id="sharepdf" class="main" hidden>Share PDF to WhatsApp</button>
 <button id="sharekmz" hidden>Share last Drive link</button>
@@ -109,7 +128,7 @@ body.cam.sideways #deg{top:50%;transform:translate(-50%,-50%) rotate(var(--r))}
 const $=id=>document.getElementById(id);
 let pos=null,heading=null,log=[];
 try{log=JSON.parse(localStorage.getItem('log'))||[];$('project').value=localStorage.getItem('project')||''}catch(e){}
-const say=t=>$('msg').textContent=t;
+const say=t=>{$('msg').textContent=t;$('homemsg').textContent=t};
 const count=()=>$('count').textContent=log.length+' photo(s) in the log';
 count();
 $('project').oninput=e=>{try{localStorage.setItem('project',e.target.value)}catch(_){}};
@@ -272,7 +291,7 @@ const names=()=>[...new Set(log.map(pname))];
 const inProject=n=>log.filter(r=>pname(r)===n);
 async function gallery(){
   const me=++turn,all=names();
-  if(!all.includes(view))view=log.length?pname(log[log.length-1]):'';
+  view=$('project').value;
   $('ptabs').textContent='';
   for(const n of all){
     const t=document.createElement('button');t.textContent=n;t.style.width='auto';t.setAttribute('aria-pressed',n===view);
@@ -368,7 +387,7 @@ async function pack(list,name){
   try{say('Making project package…');const k=await makePack(list,name);if(k){save(k.blob,k.name);say(k.name+' saved to Downloads.'+k.note)}}
   catch(e){say('Could not make the package. Connect to the internet and try again.')}
 }
-async function makePack(list,name){
+async function makePack(list,name,raw){
   if(!list.length)return say('No photos to export yet.');
   const kmz=await buildKmz(list,name),kml=await buildKmz(list,name,true);if(!kmz||!kml)return;
   const files=[[kmz.name,kmz.blob],[kml.name,kml.blob],[name+'_'+day()+'.pptx',await makePptx(list,name)]];
@@ -377,7 +396,75 @@ async function makePack(list,name){
     const b=await tx('readonly',s=>s.get(key));
     if(b)data.push([`photos/${slug(r.note)||'No_note'}/${day(r.time)}/${file}`,new Uint8Array(await b.arrayBuffer())]);
   }
+  if(raw)return {data,note:kmz.note};
   return {blob:new Blob([zip(data)],{type:'application/zip'}),name:name+'_'+day()+'-package.zip',note:kmz.note};
+}
+// Appendix sheet (A4 landscape) as SVG for CorelDRAW; one sheet per note, 5 views each
+const img=(u,x,y,w,h)=>`<image x="${x}" y="${y}" width="${w}" height="${h}" xlink:href="${u}"/>`;
+const box=(x,y,w,h,f='none',k='#000',n=6)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" stroke="${k}" stroke-width="${n}"/>`;
+const txt=(t,x,y,n,f='#000',extra='')=>`<text x="${x}" y="${y}" font-family="Calibri, Arial" font-size="${n}" font-weight="bold" fill="${f}" ${extra}>${x_(t)}</text>`;
+const x_=t=>x(t).replace(/"/g,'&quot;');
+async function photoCrop(r,w,h){
+  const b=await tx('readonly',s=>s.get('o:'+r.file))||await tx('readonly',s=>s.get(r.file));
+  if(!b)return '';
+  const m=await createImageBitmap(b),c=document.createElement('canvas');c.width=w*2;c.height=h*2;
+  const k=Math.max(c.width/m.width,c.height/m.height);
+  c.getContext('2d').drawImage(m,(c.width-m.width*k)/2,(c.height-m.height*k)/2,m.width*k,m.height*k);m.close();
+  return c.toDataURL('image/jpeg',.85);
+}
+async function areaMap(list){
+  const W=636,H=444,at=(r,z)=>{const N=256*2**z,a=r.lat*Math.PI/180;return [(r.lon+180)/360*N,(1-Math.log(Math.tan(a)+1/Math.cos(a))/Math.PI)/2*N]};
+  let z=19,p,x0,y0;
+  for(;;z--){
+    p=list.map(r=>at(r,z));const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);
+    x0=(Math.min(...xs)+Math.max(...xs))/2-W/2;y0=(Math.min(...ys)+Math.max(...ys))/2-H/2;
+    if(z<=14||(Math.max(...xs)-Math.min(...xs)<W*.7&&Math.max(...ys)-Math.min(...ys)<H*.7))break;
+  }
+  const c=document.createElement('canvas'),g=c.getContext('2d'),jobs=[];c.width=W;c.height=H;
+  for(let i=Math.floor(x0/256);i*256<x0+W;i++)for(let j=Math.floor(y0/256);j*256<y0+H;j++)jobs.push(new Promise((ok,no)=>{
+    const m=new Image();m.crossOrigin='anonymous';m.onload=()=>{g.drawImage(m,i*256-x0,j*256-y0);ok()};m.onerror=no;
+    m.src=`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${j}/${i}`;
+  }));
+  let url='';try{await Promise.all(jobs);url=c.toDataURL('image/jpeg',.9)}catch(e){mapsMissing++}
+  return {url,pts:p.map(q=>[845+(q[0]-x0)*2,23+(q[1]-y0)*2])};
+}
+async function sheet(list,label,figure){
+  const slots=[[188,23],[188,485],[188,947],[845,944],[1502,944]],map=await areaMap(list);
+  let out=box(4,4,2304,1588);
+  out+=map.url?img(map.url,845,23,1272,888):box(845,23,1272,888,'#ddd');
+  for(let i=0;i<5;i++){
+    const [X,Y]=slots[i],r=list[i];
+    if(r){const u=await photoCrop(r,614,461);if(u)out+=img(u,X,Y,614,461)}
+    out+=box(X,Y,614,461)+txt('View '+(i+1),X+12,Y+42,44,'#fff','font-style="italic" stroke="#000" stroke-width="7"')+txt('View '+(i+1),X+12,Y+42,44,'#fff','font-style="italic"');
+  }
+  list.forEach((r,i)=>{
+    const h=r.heading===''||r.heading==null?0:r.heading,a=h*Math.PI/180;
+    const X=map.pts[i][0]+28*Math.sin(a),Y=map.pts[i][1]-28*Math.cos(a);
+    out+=`<g id="view${i+1}"><path d="M0-54L36 10H-36Z" transform="translate(${X} ${Y}) rotate(${h})" fill="#000"/><circle cx="${X}" cy="${Y}" r="20" fill="#fff" stroke="#000" stroke-width="4"/>${txt(i+1,X,Y+10,30,'#000','text-anchor="middle"')}</g>`;
+  });
+  out+=box(852,30,76,78,'#fff','#c00',5)+txt('North',890,56,22,'#c00','text-anchor="middle"')+'<path d="M890 62L908 100L890 90L872 100Z" fill="#d22"/>';
+  out+=box(1463,280,279,61,'#f4893a','#14387f')+txt(label,1602,326,44,'#14387f','text-anchor="middle" font-style="italic"');
+  out+=txt('Imagery © Esri, Maxar, Earthstar Geographics',2108,902,18,'#fff','text-anchor="end"');
+  out+='<path d="M4 1432H2308M265 1432V1592M2125 1432V1592" stroke="#000" stroke-width="5" fill="none"/>';
+  out+=txt('SITE PHOTOS FOR '+label,1195,1523,34,'#000','text-anchor="middle"')+txt('Figure No.',2217,1470,30,'#000','text-anchor="middle"')+txt(figure,2217,1570,42,'#000','text-anchor="middle"');
+  return `<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="297mm" height="210mm" viewBox="0 -19 2312 1635">${out}</svg>`;
+}
+async function corel(list,name,raw){
+  const first=raw||prompt('First figure number for these sheets','Apdx B1');if(first===null)return;
+  try{
+    say('Making CorelDRAW sheets…');mapsMissing=0;
+    const m=first.match(/^(.*?)(\d*)$/);let n=Number(m[2])||1;const files=[];
+    for(const note of [...new Set(sorted(list).map(r=>String(r.note||'').trim()))]){
+      const group=list.filter(r=>String(r.note||'').trim()===note).sort((a,b)=>a.time.localeCompare(b.time));
+      for(let i=0;i<group.length;i+=5){
+        const svg=await sheet(group.slice(i,i+5),(note||name).toUpperCase(),m[1]+n);
+        files.push([`${slug(m[1]+n)}-${slug(note)||'No_note'}.svg`,new TextEncoder().encode(svg)]);n++;
+      }
+    }
+    if(raw)return files;
+    save(new Blob([zip(files)],{type:'application/zip'}),name+'_'+day()+'-CorelDRAW.zip');
+    say(files.length+' sheet(s) saved to Downloads.'+(mapsMissing?' Some maps could not load.':''));
+  }catch(e){say('Could not make the sheets. Try again.')}
 }
 function projects(){
   const box=$('list');box.textContent=log.length?'':'No projects yet.';
@@ -387,11 +474,6 @@ function projects(){
     d.style.cssText='border:1px solid var(--line);border-radius:6px;padding:10px;margin:8px 0';
     add('summary',`${n} (${list.length} photos)`);
     for(const r of list)add('p',`${r.file} · ${new Date(r.time).toLocaleString('en-GB')} · ${r.lat.toFixed(6)}, ${r.lon.toFixed(6)} · ${r.note||'no note'}`).style.fontSize='13px';
-    add('button','Project package (KMZ + KML + PowerPoint + photos)',()=>pack(list,slug(n)));
-    add('button','Send project package to Drive',()=>sendKmz(list,slug(n)));
-    add('button','Project KMZ',()=>exportKmz(list,slug(n)));
-    add('button','Project KML',()=>exportKmz(list,slug(n),true));
-    add('button','PowerPoint report',()=>pptxFile(list,slug(n)));
     add('button','Delete project',()=>remove(list,n));
     box.append(d);
   }
@@ -515,7 +597,7 @@ const slug=t=>String(t||'').trim().replace(/[^\p{L}\p{M}\p{N}-]+/gu,'_').replace
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return ''}};
 let token='',expires=0,busy=false;
 $('client').value=ls('client');
-const status=t=>$('drive').textContent='Drive: '+t;
+const status=t=>{$('drive').textContent='Drive: '+t;$('homemsg').textContent='Drive: '+t};
 $('connect').onclick=()=>{
   const id=$('client').value.trim();
   if(!id.endsWith('.apps.googleusercontent.com'))return status('paste your client ID first');
@@ -606,5 +688,72 @@ function nudge(d){
 $('left').onclick=()=>nudge(-5);$('right').onclick=()=>nudge(5);$('reset').onclick=()=>nudge(null);
 const capture=$('shot').onclick;
 $('shot').onclick=()=>document.body.classList.contains('cam')?capture():enter();
+// main tabs: each project number + category is kept as its own project
+try{$('pno').value=localStorage.getItem('pno')||''}catch(e){}
+for(const b of document.querySelectorAll('.cat'))b.onclick=()=>{
+  const no=$('pno').value.trim();
+  if(!no){$('homemsg').textContent='Enter the project number first.';$('pno').focus();return}
+  try{localStorage.setItem('pno',no)}catch(e){}
+  $('project').value=no+' '+b.textContent;
+  $('back').textContent='← '+no+' · '+b.textContent;
+  $('note').value='';
+  $('note').placeholder=b.textContent==='JUNCTION PHOTO'?'Photo note (e.g. Junction 6)':'Photo note';
+  $('home').hidden=true;$('homemsg').textContent='';scrollTo(0,0);gallery();
+};
+$('back').onclick=()=>{$('home').hidden=false};
+// one package per project number, one folder per main tab
+const CATS=/ (JUNCTION PHOTO|BUS STOP PHOTO|BICYCLE LANE|PEDESTRIAN WALKWAY|OTHERS)$/;
+const numberOf=n=>n.replace(CATS,'');
+let packing=false;
+async function projectZip(no,figure){
+  const all=[];
+  for(const n of names().filter(n=>numberOf(n)===no)){
+    const cat=(n.match(CATS)||[,'GENERAL'])[1],dir=slug(cat),list=inProject(n);
+    const k=await makePack(list,dir,true);
+    for(const [f,d] of k.data)all.push([dir+'/'+f,d]);
+    if(cat==='JUNCTION PHOTO'){
+      const sheets=await corel(list,dir,figure);if(!sheets)throw new Error('sheets');
+      for(const [f,d] of sheets)all.push([dir+'/CorelDRAW/'+f,d]);
+    }
+  }
+  return {blob:new Blob([zip(all)],{type:'application/zip'}),name:slug(no)+'_'+day()+'.zip'};
+}
+async function exportProject(no,toDrive){
+  if(packing)return;
+  if(toDrive&&!signed())return say('Sign in to Google Drive first.');
+  const junction=names().includes(no+' JUNCTION PHOTO');
+  const figure=junction?prompt('First figure number for the junction sheets','Apdx B1'):'-';
+  if(!figure)return;
+  packing=true;
+  try{
+    say('Making package for '+no+'…');
+    const k=await projectZip(no,figure);
+    if(!toDrive){save(k.blob,k.name);say(k.name+' saved to Downloads.')}
+    else{
+      say('Uploading '+k.name+'…');
+      const form=new FormData();
+      form.append('metadata',new Blob([JSON.stringify({name:k.name,parents:[await folderId(no)]})],{type:'application/json'}));
+      form.append('file',k.blob);
+      const f=await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',{method:'POST',headers:{},body:form});
+      ls('kmz',JSON.stringify([...sent(),{id:f.id,files:log.filter(r=>numberOf(pname(r))===no).map(r=>r.file)}]));
+      say(k.name+' is in Drive: Field Camera / '+no);
+    }
+  }catch(e){if(e.status===404){ls('folderId','');ls('projects','')}say('Could not finish the package. Check your internet and try again.')}
+  packing=false;
+}
+function exportList(){
+  const box=$('exlist');box.textContent='';
+  const add=(tag,text,fn)=>{const e=document.createElement(tag);e.textContent=text;if(fn)e.onclick=fn;box.append(e)};
+  const numbers=[...new Set(names().map(numberOf))];
+  if(!numbers.length)return add('p','No photos to export yet.');
+  add('button','Sign in to Google Drive',()=>$('connect').onclick());
+  for(const no of numbers){
+    add('h2',no+' ('+log.filter(r=>numberOf(pname(r))===no).length+' photos)');
+    add('button','Download package',()=>exportProject(no,false));
+    add('button','Send package to Drive',()=>exportProject(no,true));
+  }
+}
+$('exphome').onclick=()=>{$('exlist').hidden=!$('exlist').hidden;if(!$('exlist').hidden)exportList()};
+$('back').addEventListener('click',()=>{if(!$('exlist').hidden)exportList()});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
