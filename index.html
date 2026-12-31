@@ -99,7 +99,7 @@ body.cam.sideways #deg{top:50%;transform:translate(-50%,-50%) rotate(var(--r))}
 <button id="pptx">PowerPoint report (with photos)</button>
 <button id="pdf">PDF report for WhatsApp</button>
 <button id="send">Send project packages to Drive</button>
-<p>App version 23</p>
+<p>App version 24</p>
 </section>
 <button id="sharepdf" class="main" hidden>Share PDF to WhatsApp</button>
 <button id="sharekmz" hidden>Share last Drive link</button>
@@ -158,7 +158,7 @@ $('start').onclick=async()=>{
     try{if(await DeviceOrientationEvent.requestPermission()==='granted')addEventListener('deviceorientation',orient)}catch(e){}
   }
   try{
-    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:4096},height:{ideal:3072}}});
+    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:2560},height:{ideal:1920}}});
     $('v').srcObject=s;await $('v').play();
   }catch(e){say('Camera blocked. Open this page over https and allow camera access.');return}
   navigator.geolocation.watchPosition(p=>{pos=p;say('');const a=p.coords.accuracy;$('gps').textContent=`GPS ±${a.toFixed(1)} m `+(a<=5?'(5 m target reached)':'(target 5 m)')+(heading==null?' · no compass':'')},()=>say('No location. Turn on GPS and allow location access.'),{enableHighAccuracy:true,maximumAge:0});
@@ -190,7 +190,7 @@ function save(blob,name){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),10000);
 }
-const jpeg=c=>new Promise(r=>c.toBlob(r,'image/jpeg',.92));
+const jpeg=c=>new Promise(r=>c.toBlob(r,'image/jpeg',.85));
 const sha=async b=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',await b.arrayBuffer()))].map(x=>x.toString(16).padStart(2,'0')).join('');
 
 $('shot').onclick=async()=>{
@@ -202,16 +202,17 @@ $('shot').onclick=async()=>{
     const vw=v.videoWidth,vh=v.videoHeight,turn=vh>vw?side:0;
     c.width=turn?vh:vw;c.height=turn?vw:vh;
     g.translate(c.width/2,c.height/2);g.rotate(-turn*Math.PI/2);g.drawImage(v,-vw/2,-vh/2);g.setTransform(1,0,0,1,0,0);
-    const original=await jpeg(c);
+    const first=jpeg(c);say('Saving…');
     const f=Math.round(Math.min(c.width,c.height)/32),lh=f*1.4,top=c.height-t.length*lh-f;
     g.fillStyle='rgba(0,0,0,.6)';g.fillRect(0,top,c.width,c.height-top);
     g.fillStyle='#ffd23f';g.fillRect(0,top,f/3,c.height-top);
     g.fillStyle='#fff';g.font=`600 ${f}px system-ui`;g.textBaseline='top';
     t.forEach((s,i)=>g.fillText(s,f,top+f/2+i*lh,c.width-2*f));
-    const stamped=await jpeg(c);
+    const [original,stamped]=await Promise.all([first,jpeg(c)]);
+    const [shaStamped,shaOriginal]=await Promise.all([sha(stamped),sha(original)]);
     const base=`${slug($('project').value)||'No_project'}-${slug($('note').value)||'No_note'}-${day(d)}_${d.toTimeString().slice(0,5).replace(':','')}-${p.latitude.toFixed(6)},${p.longitude.toFixed(6)}`;
     let id=base;for(let n=2;log.some(r=>r.file===id+'.jpg');n++)id=base+'-'+n;
-    log.push({file:id+'.jpg',time:d.toISOString(),lat:p.latitude,lon:p.longitude,accuracy:p.accuracy,altitude:p.altitude,heading:h==null?'':Math.round(h),project:$('project').value,note:$('note').value,sha_stamped:await sha(stamped),sha_original:await sha(original)});
+    log.push({file:id+'.jpg',time:d.toISOString(),lat:p.latitude,lon:p.longitude,accuracy:p.accuracy,altitude:p.altitude,heading:h==null?'':Math.round(h),project:$('project').value,note:$('note').value,sha_stamped:shaStamped,sha_original:shaOriginal});
     let kept=true;try{localStorage.setItem('log',JSON.stringify(log))}catch(e){kept=false}
     tab('pics');view=pname(log[log.length-1]);tx('readwrite',s=>{s.put(original,'o:'+id+'.jpg');return s.put(stamped,id+'.jpg')}).then(()=>{gallery();upload()}).catch(()=>say('Preview will not be kept after closing.'));
     if($('keep').checked){save(stamped,id+'.jpg');save(original,id+'_original.jpg')}
