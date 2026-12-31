@@ -98,11 +98,11 @@ body.cam.sideways #deg{top:50%;transform:translate(-50%,-50%) rotate(var(--r))}
 <div class="row"><button id="kml">Export KMZ</button><button id="onlykml">Export KML</button></div>
 <button id="pptx">PowerPoint report (with photos)</button>
 <button id="pdf">PDF report for WhatsApp</button>
-<button id="send">Upload KMZ to Drive</button>
-<p>App version 22</p>
+<button id="send">Send project packages to Drive</button>
+<p>App version 23</p>
 </section>
 <button id="sharepdf" class="main" hidden>Share PDF to WhatsApp</button>
-<button id="sharekmz" hidden>Share last uploaded KMZ link</button>
+<button id="sharekmz" hidden>Share last Drive link</button>
 <nav><button id="tabPro" aria-pressed="false">Projects</button></nav>
 <section id="pro" hidden><div id="list"></div></section>
 </main><script>
@@ -296,17 +296,17 @@ let link='';
 async function sendKmz(list,name){
   if(!list.length)return say('No photos to export yet.');
   if(!signed())return say('Sign in to Google Drive on the Photos tab first.');
-  const k=await buildKmz(list,name);if(!k)return;
   try{
-    say('Uploading KMZ…');
+    say('Making project package…');const k=await makePack(list,name);if(!k)return;
+    say('Uploading package…');
     let root=ls('folderId');if(!root){root=await makeFolder('Field Camera');ls('folderId',root)}
     const form=new FormData();
     form.append('metadata',new Blob([JSON.stringify({name:k.name,parents:[new Set(list.map(pname)).size===1?await folderId(pname(list[0])):root]})],{type:'application/json'}));
     form.append('file',k.blob);
     const f=await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink',{method:'POST',headers:{},body:form});
     ls('kmz',JSON.stringify([...sent(),{id:f.id,files:list.map(r=>r.file)}]));
-    link=f.webViewLink;$('sharekmz').hidden=false;say('KMZ is in your Field Camera folder.'+k.note);
-  }catch(e){if(e.status===404){ls('folderId','');ls('projects','')}say('KMZ upload failed. Try again.')}
+    link=f.webViewLink;$('sharekmz').hidden=false;say('Package is in your Field Camera folder.'+k.note);
+  }catch(e){if(e.status===404){ls('folderId','');ls('projects','')}say('Package upload failed. Try again.')}
 }
 const trash=async id=>{try{await api('https://www.googleapis.com/drive/v3/files/'+id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:'{"trashed":true}'})}catch(e){if(e.status!==404)throw e}};
 async function remove(list,project){
@@ -364,11 +364,19 @@ $('onlykml').onclick=()=>exportAll((l,n)=>exportKmz(l,n,true));
 $('send').onclick=()=>exportAll(sendKmz);
 async function pack(list,name){
   if(!list.length)return say('No photos to export yet.');
+  try{say('Making project package…');const k=await makePack(list,name);if(k){save(k.blob,k.name);say(k.name+' saved to Downloads.'+k.note)}}
+  catch(e){say('Could not make the package. Connect to the internet and try again.')}
+}
+async function makePack(list,name){
+  if(!list.length)return say('No photos to export yet.');
   const kmz=await buildKmz(list,name),kml=await buildKmz(list,name,true);if(!kmz||!kml)return;
   const files=[[kmz.name,kmz.blob],[kml.name,kml.blob],[name+'_'+day()+'.pptx',await makePptx(list,name)]];
   const data=[];for(const [n,b] of files)data.push([n,new Uint8Array(await b.arrayBuffer())]);
-  save(new Blob([zip(data)],{type:'application/zip'}),name+'_'+day()+'-package.zip');
-  say(name+'_'+day()+'-package.zip saved to Downloads.'+kmz.note);
+  for(const r of sorted(list))for(const [key,file] of [[r.file,r.file],['o:'+r.file,r.file.replace('.jpg','_original.jpg')]]){
+    const b=await tx('readonly',s=>s.get(key));
+    if(b)data.push([`photos/${slug(r.note)||'No_note'}/${day(r.time)}/${file}`,new Uint8Array(await b.arrayBuffer())]);
+  }
+  return {blob:new Blob([zip(data)],{type:'application/zip'}),name:name+'_'+day()+'-package.zip',note:kmz.note};
 }
 function projects(){
   const box=$('list');box.textContent=log.length?'':'No projects yet.';
@@ -378,12 +386,11 @@ function projects(){
     d.style.cssText='border:1px solid var(--line);border-radius:6px;padding:10px;margin:8px 0';
     add('summary',`${n} (${list.length} photos)`);
     for(const r of list)add('p',`${r.file} · ${new Date(r.time).toLocaleString('en-GB')} · ${r.lat.toFixed(6)}, ${r.lon.toFixed(6)} · ${r.note||'no note'}`).style.fontSize='13px';
-    add('button','Project package (KMZ + KML + PowerPoint)',()=>pack(list,slug(n)));
+    add('button','Project package (KMZ + KML + PowerPoint + photos)',()=>pack(list,slug(n)));
+    add('button','Send project package to Drive',()=>sendKmz(list,slug(n)));
     add('button','Project KMZ',()=>exportKmz(list,slug(n)));
     add('button','Project KML',()=>exportKmz(list,slug(n),true));
-    add('button','Send project KMZ to Drive',()=>sendKmz(list,slug(n)));
     add('button','PowerPoint report',()=>pptxFile(list,slug(n)));
-    add('button','PDF report for WhatsApp',()=>pdfReports([[list,slug(n)]]));
     add('button','Delete project',()=>remove(list,n));
     box.append(d);
   }
